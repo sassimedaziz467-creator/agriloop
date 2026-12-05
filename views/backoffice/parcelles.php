@@ -9,25 +9,28 @@ if (!defined('APP_BOOTSTRAPPED')) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Back-office - Parcelles</title>
-  <link rel="stylesheet" href="/agriloop/views/backoffice/backoffice.css?v=20261122b">
+  <title>AgriLoop — Parcelles</title>
+  <link rel="stylesheet" href="/agriloop/views/backoffice/backoffice.css?v=20261205c">
 </head>
 <body>
   <div class="bo-shell">
     <aside class="bo-sidebar">
       <a class="bo-brand" href="/agriloop/index.php?route=backoffice.parcelles">
-        <span class="bo-brand-mark" aria-hidden="true">A</span><span>AgriLoop</span>
+        <img class="bo-brand-mark" src="/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261205b" alt=""><span>AgriLoop</span>
       </a>
-      <nav class="bo-nav" aria-label="Navigation back-office">
+      <nav class="bo-nav" aria-label="Navigation de gestion">
         <a href="/agriloop/index.php?route=backoffice.parcelles" aria-current="page">▦ Parcelles</a>
         <a href="/agriloop/index.php?route=backoffice.parcelle.create">＋ Nouvelle parcelle</a>
         <a href="/agriloop/index.php?route=backoffice.consommations">◒ Consommations d’eau</a>
       </nav>
+      <figure class="bo-sidebar-illustration">
+        <img src="/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="Un agriculteur au milieu des cultures">
+      </figure>
     </aside>
     <main class="bo-main">
       <header class="bo-topbar">
         <h1 class="bo-title">Parcelles</h1>
-        <span class="bo-breadcrumb">Back-office / Parcelles</span>
+        <span class="bo-breadcrumb">Pilotage / Parcelles</span>
       </header>
       <?php if (is_string($flashMessage)): ?>
         <p class="bo-notice"><?= agriloop_escape($flashMessage) ?></p>
@@ -59,6 +62,7 @@ if (!defined('APP_BOOTSTRAPPED')) {
                     <td>
                       <div class="bo-table-actions">
                         <a href="/agriloop/index.php?route=backoffice.parcelle.edit&amp;id=<?= (int) $parcelle['id'] ?>">Modifier</a>
+                        <a class="bo-water-action" href="/agriloop/index.php?route=backoffice.consommations&amp;parcelle_id=<?= (int) $parcelle['id'] ?>" aria-label="Saisir une consommation d’eau pour <?= agriloop_escape($parcelle['nom']) ?>">Eau</a>
                         <form action="/agriloop/index.php?route=backoffice.parcelle.delete&amp;id=<?= (int) $parcelle['id'] ?>" method="post">
                           <input type="hidden" name="_csrf_token" value="<?= agriloop_escape($csrfToken) ?>">
                           <button type="submit">Supprimer</button>

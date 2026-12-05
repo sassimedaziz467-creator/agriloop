@@ -1,3 +1,5 @@
+-- Tables du module Parcelles et consommations d'eau.
+-- Suppression d'une parcelle : suppression en cascade de ses consommations.
 CREATE TABLE IF NOT EXISTS parcelles (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     nom VARCHAR(100) NOT NULL,

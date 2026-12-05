@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 final class ParcelleModel
 {
+    // Retourne toutes les parcelles du plus récent au plus ancien.
     public function all(): array
     {
         $statement = agriloop_db()->prepare(
@@ -16,6 +17,7 @@ final class ParcelleModel
 
     public function find(int $id): ?array
     {
+        // Recherche une parcelle par son identifiant.
         $statement = agriloop_db()->prepare(
             'SELECT id, nom, culture, superficie_ha, localisation, mode_irrigation
              FROM parcelles WHERE id = :id LIMIT 1'

@@ -1,27 +1,32 @@
 <!doctype html>
 <html lang="fr">
 <head>
+  <!-- Metadonnées et feuille de style dédiée au back-office. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Back-office - Consommations d’eau</title>
-  <link rel="stylesheet" href="backoffice.css">
+  <title>AgriLoop — Consommations d’eau</title>
+  <link rel="stylesheet" href="backoffice.css?v=20261205c">
 </head>
 <body>
+  <!-- Structure séparée du tableau de bord consommation d'eau. -->
   <div class="bo-shell">
     <aside class="bo-sidebar">
       <a class="bo-brand" href="http://localhost/agriloop/index.php?route=backoffice.parcelles">
-        <span class="bo-brand-mark" aria-hidden="true">A</span><span>AgriLoop</span>
+        <img class="bo-brand-mark" src="http://localhost/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261205b" alt=""><span>AgriLoop</span>
       </a>
-      <nav class="bo-nav" aria-label="Navigation back-office">
+      <nav class="bo-nav" aria-label="Navigation de gestion">
         <a href="http://localhost/agriloop/index.php?route=backoffice.parcelles">▦ Parcelles</a>
         <a href="http://localhost/agriloop/index.php?route=backoffice.parcelle.create">＋ Nouvelle parcelle</a>
         <a href="http://localhost/agriloop/index.php?route=backoffice.consommations" aria-current="page">◒ Consommations d’eau</a>
       </nav>
+      <figure class="bo-sidebar-illustration">
+        <img src="http://localhost/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="Un agriculteur au milieu des cultures">
+      </figure>
     </aside>
     <main class="bo-main">
       <header class="bo-topbar">
         <h1 class="bo-title" data-template-text="{{TITLE}}">Consommations d’eau</h1>
-        <span class="bo-breadcrumb">Back-office / Consommations</span>
+        <span class="bo-breadcrumb">Pilotage / Consommations</span>
       </header>
       <!--{{FLASH_MESSAGE}}-->
       <div class="bo-grid">
@@ -34,13 +39,13 @@
           </div>
           <!--{{FORM_ERROR}}-->
           <!--{{NO_PARCELLES}}-->
-          <form action="http://localhost/agriloop/index.php?route=backoffice.consommations" method="post">
+          <form action="http://localhost/agriloop/index.php?route=backoffice.consommations" method="post" novalidate>
             <input type="hidden" name="_csrf_token" value="{{CSRF_TOKEN}}">
             <!--{{ID_FIELD}}-->
             <div class="bo-form-grid">
               <div class="bo-field">
                 <label for="parcelle">Parcelle <span aria-hidden="true">*</span></label>
-                <input id="parcelle" name="parcelle" type="text" list="parcelle-options" autocomplete="off" required value="" data-template-value="{{PARCELLE}}"{{DISABLED}}>
+                <input id="parcelle" name="parcelle" type="text" list="parcelle-options" autocomplete="off" value="" data-template-value="{{PARCELLE}}"{{DISABLED}}>
                 <datalist id="parcelle-options">
                   <!--{{PARCELLE_OPTIONS}}-->
                 </datalist>
@@ -48,17 +53,17 @@
               </div>
               <div class="bo-field">
                 <label for="date_consommation">Date <span aria-hidden="true">*</span></label>
-                <input id="date_consommation" name="date_consommation" type="date" required value="" data-template-value="{{DATE}}"{{DISABLED}}>
+                <input id="date_consommation" name="date_consommation" type="date" value="" data-template-value="{{DATE}}"{{DISABLED}}>
                 <!--{{DATE_ERROR}}-->
               </div>
               <div class="bo-field bo-field-full">
                 <label for="volume_m3">Volume d’eau (m³) <span aria-hidden="true">*</span></label>
-                <input id="volume_m3" name="volume_m3" type="number" min="0.01" max="1000000000" step="0.01" required value="" data-template-value="{{VOLUME}}"{{DISABLED}}>
+                <input id="volume_m3" name="volume_m3" type="number" value="" data-template-value="{{VOLUME}}"{{DISABLED}}>
                 <!--{{VOLUME_ERROR}}-->
               </div>
               <div class="bo-field bo-field-full">
                 <label for="remarque">Remarque</label>
-                <textarea id="remarque" name="remarque" maxlength="500" data-template-value="{{REMARQUE}}"{{DISABLED}}></textarea>
+                <textarea id="remarque" name="remarque" data-template-value="{{REMARQUE}}"{{DISABLED}}></textarea>
                 <!--{{REMARQUE_ERROR}}-->
               </div>
             </div>
@@ -69,8 +74,14 @@
           </form>
         </section>
         <aside class="bo-card bo-aside bo-aside--water">
+          <span class="bo-aside-kicker">GESTE APRÈS GESTE</span>
+          <div class="bo-aside-emblem" aria-hidden="true">⌁</div>
           <h3>Suivi hydrique</h3>
           <p>Enregistrez les volumes pour garder un historique précis des irrigations.</p>
+          <div class="bo-water-note">
+            <strong>Chaque goutte compte.</strong>
+            <span>Comparez les apports au fil des saisons.</span>
+          </div>
         </aside>
       </div>
       <section class="bo-card bo-history">
@@ -94,5 +105,6 @@
       </section>
     </main>
   </div>
+  <script src="../form-validation.js"></script>
 </body>
 </html>

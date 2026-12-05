@@ -32,14 +32,16 @@ Le module ne gère pas les comptes utilisateurs : les parcelles et les consommat
 - `controller/ParcelleController.php` et `controller/ConsommationEauController.php` : routes et validation des deux fonctionnalités.
 - `model/ParcelleModel.php` et `model/ConsommationEauModel.php` : requêtes PDO correspondant aux tables du schéma.
 - `views/frontoffice/parcelles.php` : liste des parcelles ; `views/frontoffice/ajouter-parcelle.html` et `views/frontoffice/saisir-consommation-eau.html` : formulaires HTML du front-office, alimentés par les contrôleurs.
+- `views/frontoffice/assets/` : photographies agricoles et illustration vectorielle locale utilisées par le thème.
 - `database.php` : connexion PDO ; `bootstrap.php` : session, CSRF et rendu.
-- `index.php` : point d’entrée.
+- `index.php` : point d’entrée et routage des pages.
 - `schema.sql` : schéma MySQL.
 
 ## CRUD
 
 - Parcelles : `parcelles` (consultation), `parcelle.create` (ajout), `parcelle.edit&id=...` (modification) et `parcelle.delete&id=...` (suppression par POST).
 - Consommations d’eau : `consommations` (consultation et ajout), `consommation.edit&id=...` (modification) et `consommation.delete&id=...` (suppression par POST).
+- Espace de gestion : routes distinctes préfixées par `backoffice.` (par exemple `backoffice.parcelles` et `backoffice.consommations`).
 
 Dans le formulaire de consommation, le champ Parcelle est saisissable et propose les parcelles existantes. Les noms en double sont différenciés par la localisation et l’identifiant; une saisie libre n’est acceptée que si le nom correspond à une seule parcelle.
 

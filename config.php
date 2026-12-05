@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// Configuration centralisée de la connexion à la base de données.
 return [
     'database' => [
         'host' => getenv('AGRILOOP_DB_HOST') ?: '127.0.0.1',

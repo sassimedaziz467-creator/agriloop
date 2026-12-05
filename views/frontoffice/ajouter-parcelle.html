@@ -1,22 +1,27 @@
 <!doctype html>
 <html lang="fr">
 <head>
+  <!-- Metadonnées et feuille de style commune front-office. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Agriloop - Parcelles</title>
-  <link rel="stylesheet" href="template.css?v=20261122e">
+  <title data-template-text="AgriLoop — {{TITLE}}">Ajouter une parcelle | AgriLoop</title>
+  <link rel="stylesheet" href="template.css?v=20261205c">
 </head>
 <body>
+  <!-- Navigation principale. -->
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles" aria-label="Agriloop, accueil">
-        <span class="brand-mark" aria-hidden="true"></span><span>AgriLoop</span>
+        <img class="brand-mark" src="http://localhost/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261205b" alt=""><span>AgriLoop</span>
       </a>
       <nav class="main-nav" aria-label="Navigation principale">
         <a href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles"><span class="nav-icon" aria-hidden="true">▦</span>Mes parcelles</a>
         <a href="ajouter-parcelle.html" data-app-route="parcelle.create" aria-current="page"><span class="nav-icon" aria-hidden="true">＋</span>Ajouter une parcelle</a>
         <a href="saisir-consommation-eau.html" data-app-route="consommations"><span class="nav-icon" aria-hidden="true">◒</span>Consommation d’eau</a>
       </nav>
+      <figure class="sidebar-illustration">
+        <img src="http://localhost/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="Un agriculteur au milieu des cultures">
+      </figure>
       <div class="sidebar-footer">Agriculture durable</div>
     </aside>
     <main class="app-main page-parcelle">
@@ -28,23 +33,24 @@
         </div>
       </section>
       <div class="page-panel">
+        <div class="workspace-grid">
         <section class="content-card">
           <div class="card-heading">
             <div><h2>Informations de la parcelle</h2><p>Les champs marqués d’un astérisque sont obligatoires.</p></div>
           </div>
           <!--{{FORM_ERROR}}-->
-          <form action="http://localhost/agriloop/index.php?route=parcelle.create" method="post">
+          <form action="http://localhost/agriloop/index.php?route=parcelle.create" method="post" novalidate>
       <input type="hidden" name="_csrf_token" value="{{CSRF_TOKEN}}">
       <!--{{ID_FIELD}}-->
       <div class="form-grid">
         <div class="field">
           <label for="nom">Nom <span aria-hidden="true">*</span></label>
-          <input id="nom" name="nom" type="text" minlength="2" maxlength="100" required value="" data-template-value="{{NOM}}">
+          <input id="nom" name="nom" type="text" value="" data-template-value="{{NOM}}">
           <!--{{NOM_ERROR}}-->
         </div>
         <div class="field">
           <label for="culture">Culture <span aria-hidden="true">*</span></label>
-          <select id="culture" name="culture" required data-template-value="{{CULTURE}}">
+          <select id="culture" name="culture" data-template-value="{{CULTURE}}">
             <option value="" disabled>Choisir...</option>
             <option value="cereales">Céréales</option>
             <option value="legumes">Légumes</option>
@@ -55,17 +61,17 @@
         </div>
         <div class="field">
           <label for="superficie_ha">Superficie (ha) <span aria-hidden="true">*</span></label>
-          <input id="superficie_ha" name="superficie_ha" type="number" min="0.01" max="1000000" step="0.01" required value="" data-template-value="{{SUPERFICIE}}">
+          <input id="superficie_ha" name="superficie_ha" type="number" value="" data-template-value="{{SUPERFICIE}}">
           <!--{{SUPERFICIE_ERROR}}-->
         </div>
         <div class="field">
           <label for="localisation">Localisation <span aria-hidden="true">*</span></label>
-          <input id="localisation" name="localisation" type="text" minlength="2" maxlength="180" required value="" data-template-value="{{LOCALISATION}}">
+          <input id="localisation" name="localisation" type="text" value="" data-template-value="{{LOCALISATION}}">
           <!--{{LOCALISATION_ERROR}}-->
         </div>
         <div class="field">
           <label for="mode_irrigation">Mode d’irrigation <span aria-hidden="true">*</span></label>
-          <select id="mode_irrigation" name="mode_irrigation" required data-template-value="{{IRRIGATION}}">
+          <select id="mode_irrigation" name="mode_irrigation" data-template-value="{{IRRIGATION}}">
             <option value="" disabled>Choisir...</option>
             <option value="goutte-a-goutte">Goutte-à-goutte</option>
             <option value="aspersion">Aspersion</option>
@@ -81,8 +87,27 @@
       </div>
           </form>
         </section>
+        <aside class="feature-card feature-card--parcel">
+          <span class="feature-kicker">01 / VOTRE TERRE</span>
+          <div class="feature-emblem" aria-hidden="true">✳</div>
+          <h2>Chaque parcelle a son potentiel.</h2>
+          <p>Rassemblez les bonnes informations pour mieux piloter vos cultures et préserver vos ressources.</p>
+          <div class="crop-gallery" aria-label="Exemples de cultures">
+            <div class="crop-tile crop-tile--grain"><span aria-hidden="true">🌾</span><strong>Céréales</strong></div>
+            <div class="crop-tile crop-tile--fruit"><span aria-hidden="true">🍎</span><strong>Fruits</strong></div>
+            <div class="crop-tile crop-tile--vegetable"><span aria-hidden="true">🥕</span><strong>Légumes</strong></div>
+          </div>
+          <div class="feature-steps">
+            <div><span>01</span><p>Décrivez votre culture</p></div>
+            <div><span>02</span><p>Précisez la surface et le lieu</p></div>
+            <div><span>03</span><p>Choisissez votre irrigation</p></div>
+          </div>
+          <div class="feature-footnote"><span aria-hidden="true">✦</span> Une gestion plus claire, saison après saison.</div>
+        </aside>
+        </div>
       </div>
     </main>
   </div>
+  <script src="../form-validation.js"></script>
 </body>
 </html>

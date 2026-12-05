@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/model/ParcelleModel.php';
 
 final class ConsommationEauController
 {
+    // Affiche l'historique et traite la création d'une consommation.
     public function index(): void
     {
         $parcelleModel = new ParcelleModel();
@@ -36,6 +37,7 @@ final class ConsommationEauController
 
     public function edit(int $id): void
     {
+        // Charge une consommation existante pour la modifier.
         $model = new ConsommationEauModel();
         $parcelleModel = new ParcelleModel();
         $consommation = $model->find($id);
@@ -68,6 +70,7 @@ final class ConsommationEauController
 
     public function delete(int $id): void
     {
+        // Supprime une consommation uniquement après validation CSRF.
         agriloop_require_post();
         $model = new ConsommationEauModel();
         if (!agriloop_valid_csrf()) {
@@ -88,6 +91,7 @@ final class ConsommationEauController
         array $errors,
         ?int $editingId
     ): void {
+        // Prépare les options, les lignes du tableau et les valeurs du formulaire.
         $consommations = $model->all();
         $options = '';
         foreach ($parcelles as $parcelle) {
@@ -156,6 +160,7 @@ final class ConsommationEauController
         array &$errors,
         ?int $editingId = null
     ): void {
+        // Valide les données puis crée ou met à jour la consommation.
         $parcelleId = $this->resolveParcelId($values['parcelle'], $parcelles);
         $date = $this->validDate($values['date_consommation']);
         $volume = $this->validDecimal($values['volume_m3'], 1000000000);

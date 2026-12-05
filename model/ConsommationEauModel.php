@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 final class ConsommationEauModel
 {
+    // Retourne l'historique avec le nom de chaque parcelle liée.
     public function all(): array
     {
         $statement = agriloop_db()->prepare(
@@ -18,6 +19,7 @@ final class ConsommationEauModel
 
     public function find(int $id): ?array
     {
+        // Recherche une consommation pour l'affichage ou la modification.
         $statement = agriloop_db()->prepare(
             'SELECT id, parcelle_id, date_consommation, volume_m3, remarque
              FROM consommations_eau WHERE id = :id LIMIT 1'

@@ -1,23 +1,27 @@
 <?php
 declare(strict_types=1);
 
+// Chargement des fonctions communes et des contrôleurs MVC.
 require __DIR__ . '/bootstrap.php';
 require_once APP_ROOT . '/controller/ParcelleController.php';
 require_once APP_ROOT . '/controller/ConsommationEauController.php';
 
 try {
+    // route définit la page demandée; parcelles est la route par défaut.
     $route = $_GET['route'] ?? 'parcelles';
     if (!is_string($route)) {
         $route = '';
     }
 
     switch ($route) {
+        // Routes du front-office pour consulter ou créer une parcelle.
         case 'parcelles':
             (new ParcelleController())->index();
             break;
         case 'parcelle.create':
             (new ParcelleController())->create();
             break;
+        // Routes du back-office pour gérer les parcelles.
         case 'backoffice.parcelle.create':
             (new ParcelleController())->create();
             break;
@@ -43,8 +47,6 @@ try {
             }
             break;
         case 'consommations':
-            (new ConsommationEauController())->index();
-            break;
         case 'backoffice.consommations':
             (new ConsommationEauController())->index();
             break;
@@ -67,6 +69,7 @@ try {
             }
             break;
         default:
+            // Toute route inconnue affiche une réponse 404.
             http_response_code(404);
             exit('Page introuvable.');
     }

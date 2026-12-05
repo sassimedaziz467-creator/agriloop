@@ -1,22 +1,27 @@
 <!doctype html>
 <html lang="fr">
 <head>
+  <!-- Metadonnées et feuille de style commune front-office. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agriloop - Consommation d’eau</title>
-  <link rel="stylesheet" href="template.css?v=20261122e">
+  <link rel="stylesheet" href="template.css?v=20261205c">
 </head>
 <body>
+  <!-- Navigation principale de la page consommation d'eau. -->
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles" aria-label="Agriloop, accueil">
-        <span class="brand-mark" aria-hidden="true"></span><span>AgriLoop</span>
+        <img class="brand-mark" src="http://localhost/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261205b" alt=""><span>AgriLoop</span>
       </a>
       <nav class="main-nav" aria-label="Navigation principale">
         <a href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles"><span class="nav-icon" aria-hidden="true">▦</span>Mes parcelles</a>
         <a href="ajouter-parcelle.html" data-app-route="parcelle.create"><span class="nav-icon" aria-hidden="true">＋</span>Ajouter une parcelle</a>
         <a href="saisir-consommation-eau.html" data-app-route="consommations" aria-current="page"><span class="nav-icon" aria-hidden="true">◒</span>Consommation d’eau</a>
       </nav>
+      <figure class="sidebar-illustration">
+        <img src="http://localhost/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="Un agriculteur au milieu des cultures">
+      </figure>
       <div class="sidebar-footer">Agriculture durable</div>
     </aside>
     <main class="app-main page-consommation">
@@ -29,19 +34,20 @@
       </section>
       <div class="page-panel">
         <!--{{FLASH_MESSAGE}}-->
+        <div class="workspace-grid">
         <section class="content-card">
           <div class="card-heading">
             <div><h2>Enregistrer une consommation</h2><p>Associez le volume à une parcelle et à sa date d’irrigation.</p></div>
           </div>
           <!--{{FORM_ERROR}}-->
           <!--{{NO_PARCELLES}}-->
-          <form action="http://localhost/agriloop/index.php?route=consommations" method="post">
+          <form action="http://localhost/agriloop/index.php?route=consommations" method="post" novalidate>
       <input type="hidden" name="_csrf_token" value="{{CSRF_TOKEN}}">
       <!--{{ID_FIELD}}-->
       <div class="form-grid">
         <div class="field">
           <label for="parcelle">Parcelle <span aria-hidden="true">*</span></label>
-          <input id="parcelle" name="parcelle" type="text" list="parcelle-options" autocomplete="off" placeholder="Saisissez ou choisissez..." required value="" data-template-value="{{PARCELLE}}"{{DISABLED}}>
+          <input id="parcelle" name="parcelle" type="text" list="parcelle-options" autocomplete="off" placeholder="Saisissez ou choisissez..." value="" data-template-value="{{PARCELLE}}"{{DISABLED}}>
           <datalist id="parcelle-options">
             <!--{{PARCELLE_OPTIONS}}-->
           </datalist>
@@ -49,17 +55,17 @@
         </div>
         <div class="field">
           <label for="date_consommation">Date <span aria-hidden="true">*</span></label>
-          <input id="date_consommation" name="date_consommation" type="date" required value="" data-template-value="{{DATE}}"{{DISABLED}}>
+          <input id="date_consommation" name="date_consommation" type="date" value="" data-template-value="{{DATE}}"{{DISABLED}}>
           <!--{{DATE_ERROR}}-->
         </div>
         <div class="field">
           <label for="volume_m3">Volume d’eau (m³) <span aria-hidden="true">*</span></label>
-          <input id="volume_m3" name="volume_m3" type="number" min="0.01" max="1000000000" step="0.01" required value="" data-template-value="{{VOLUME}}"{{DISABLED}}>
+          <input id="volume_m3" name="volume_m3" type="number" value="" data-template-value="{{VOLUME}}"{{DISABLED}}>
           <!--{{VOLUME_ERROR}}-->
         </div>
         <div class="field field-full">
           <label for="remarque">Remarque</label>
-          <textarea id="remarque" name="remarque" maxlength="500" data-template-value="{{REMARQUE}}"{{DISABLED}}></textarea>
+          <textarea id="remarque" name="remarque" data-template-value="{{REMARQUE}}"{{DISABLED}}></textarea>
           <!--{{REMARQUE_ERROR}}-->
         </div>
       </div>
@@ -69,6 +75,18 @@
       </div>
           </form>
         </section>
+        <aside class="feature-card feature-card--water">
+          <span class="feature-kicker">GESTE APRÈS GESTE</span>
+          <div class="feature-emblem" aria-hidden="true">⌁</div>
+          <h2>Chaque goutte compte.</h2>
+          <p>Un suivi régulier vous aide à comprendre les besoins de vos cultures et à irriguer avec justesse.</p>
+          <div class="water-highlight">
+            <span class="water-highlight-icon" aria-hidden="true">↓</span>
+            <div><strong>Un historique utile</strong><span>Comparez les apports au fil des saisons.</span></div>
+          </div>
+          <div class="feature-footnote"><span aria-hidden="true">✦</span> Notez le volume réellement utilisé.</div>
+        </aside>
+        </div>
         <section class="content-card history-card">
           <div class="card-heading">
             <div><h2>Historique des consommations</h2><p>Toutes les consommations enregistrées.</p></div>
@@ -88,5 +106,6 @@
       </div>
     </main>
   </div>
+  <script src="../form-validation.js"></script>
 </body>
 </html>

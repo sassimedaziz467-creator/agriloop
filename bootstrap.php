@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+// Point d'initialisation commun: chemins, base de données, session et fonctions MVC.
 define('APP_ROOT', __DIR__);
 define('APP_BOOTSTRAPPED', true);
 require_once APP_ROOT . '/database.php';
@@ -9,6 +10,7 @@ ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 ini_set('session.use_trans_sid', '0');
 
+// La session utilise uniquement un cookie sécurisé selon le protocole HTTP/HTTPS.
 $isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off';
 $cookiePath = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
 session_set_cookie_params([
@@ -20,12 +22,14 @@ session_set_cookie_params([
 ]);
 session_start();
 
+// Expire la session après 30 minutes d'inactivité.
 if (isset($_SESSION['last_activity']) && time() - (int) $_SESSION['last_activity'] > 1800) {
     $_SESSION = [];
     session_regenerate_id(true);
 }
 $_SESSION['last_activity'] = time();
 
+// Entêtes HTTP de sécurité pour limiter l'affichage externe et les injections.
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -34,6 +38,7 @@ header("Content-Security-Policy: default-src 'self'; style-src 'self'; form-acti
 
 function agriloop_escape(mixed $value): string
 {
+    // Echappe toutes les valeurs affichées dans le HTML.
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
@@ -51,6 +56,7 @@ function agriloop_render(string $view, array $data = [], int $status = 200): voi
 
 function agriloop_render_html(string $view, array $replacements, int $status = 200): void
 {
+    // Autorise uniquement les templates front-office et back-office connus.
     $templatePaths = [
         'ajouter-parcelle' => 'frontoffice/ajouter-parcelle.html',
         'saisir-consommation-eau' => 'frontoffice/saisir-consommation-eau.html',
@@ -70,16 +76,21 @@ function agriloop_render_html(string $view, array $replacements, int $status = 2
     $html = strtr($html, $replacements);
     $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
     $assetBase = $scriptDirectory === '/' ? '' : rtrim($scriptDirectory, '/');
-    $html = str_replace(
-        ['href="template.css"', 'href="template.css?v=20261122e"'],
-        ['href="' . $assetBase . '/views/frontoffice/template.css?v=20261122e"', 'href="' . $assetBase . '/views/frontoffice/template.css?v=20261122e"'],
+    $html = preg_replace(
+        '/href="template\.css(?:\?[^"]*)?"/',
+        'href="' . $assetBase . '/views/frontoffice/template.css?v=20261205c"',
         $html
-    );
-    $html = str_replace(
-        'href="backoffice.css"',
-        'href="' . $assetBase . '/views/backoffice/backoffice.css?v=20261122b"',
+    ) ?? $html;
+    $html = preg_replace(
+        '/href="backoffice\.css(?:\?[^"]*)?"/',
+        'href="' . $assetBase . '/views/backoffice/backoffice.css?v=20261205c"',
         $html
-    );
+    ) ?? $html;
+    $html = preg_replace(
+        '/<script src="\.\.\/form-validation\.js(?:\?[^"]*)?"><\/script>/',
+        '<script src="' . $assetBase . '/views/form-validation.js?v=20261202"></script>',
+        $html
+    ) ?? $html;
     $html = strtr($html, [
         'href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles"'
             => 'href="' . $assetBase . '/index.php?route=parcelles"',

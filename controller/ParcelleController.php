@@ -5,11 +5,13 @@ require_once dirname(__DIR__) . '/model/ParcelleModel.php';
 
 final class ParcelleController
 {
+    // Valeurs autorisées dans les champs culture et irrigation.
     private const CULTURES = ['cereales', 'legumes', 'fruits', 'autre'];
     private const IRRIGATIONS = ['goutte-a-goutte', 'aspersion', 'gravitaire', 'autre'];
 
     public function index(): void
     {
+        // Liste les parcelles dans la vue front-office ou back-office.
         $model = new ParcelleModel();
         if ($this->isBackoffice()) {
             $flash = agriloop_take_flash();
@@ -31,6 +33,7 @@ final class ParcelleController
 
     public function create(): void
     {
+        // Affiche le formulaire vide puis traite une soumission POST.
         $values = $this->emptyValues();
         $errors = [];
 
@@ -53,6 +56,7 @@ final class ParcelleController
 
     public function edit(int $id): void
     {
+        // Charge la parcelle puis affiche ou traite le formulaire de modification.
         $model = new ParcelleModel();
         $parcelle = $model->find($id);
         if ($parcelle === null) {
@@ -88,6 +92,7 @@ final class ParcelleController
 
     public function delete(int $id): void
     {
+        // Suppression protégée par POST et jeton CSRF.
         agriloop_require_post();
         if (!agriloop_valid_csrf()) {
             agriloop_flash('Formulaire expiré. Rechargez la page puis réessayez.');
@@ -148,6 +153,7 @@ final class ParcelleController
 
     private function validateInput(): array
     {
+        // Contrôle serveur de tous les champs de saisie.
         $values = $this->emptyValues();
         foreach (array_keys($values) as $key) {
             $values[$key] = is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
