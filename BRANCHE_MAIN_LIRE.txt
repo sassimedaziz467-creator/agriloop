@@ -1,0 +1,21 @@
+AGRILOOP - BRANCHE MAIN (BASE COMMUNE)
+
+Cette archive est la base commune du projet.
+Elle conserve les modules communs, la connexion, l'inscription et le choix
+du type de compte (Agriculteur / Acheteur) dans register.php.
+
+Le module Avis / Signalement est fourni separement dans l'archive
+AgriLoop_BRANCHE_avis_signalement.zip.
+
+Pour GitHub :
+1. Extraire cette archive et publier son contenu sur la branche main.
+2. Creer une branche depuis main, par exemple : avis-signalement.
+3. Ajouter sur cette branche les fichiers de l'archive avis_signalement
+   en respectant leurs chemins.
+4. Commit puis Pull Request vers main.
+
+IMPORTANT :
+Cette archive est la base commune. Les fichiers partages (base SQL,
+offres et tableau de bord) peuvent deja contenir des points d'integration
+avec les avis. Le module complet doit etre ajoute depuis l'archive branche
+avant d'utiliser ces liens/fonctions.
