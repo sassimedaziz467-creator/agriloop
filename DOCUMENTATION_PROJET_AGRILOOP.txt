@@ -1,0 +1,208 @@
+AGRILOOP - GUIDE COURT POUR LES QUESTIONS DU PROF
+
+1. ARCHITECTURE
+Le projet suit le modele MVC :
+- model/ : classes et requetes SQL
+- controller/ : validations, regles metier et actions
+- views/ : pages front-office et back-office
+- config.php et config/ : connexion PDO, sessions et reutilisation de la connexion
+- database/ : creation, installation et reinitialisation de la base
+
+2. CONNEXION ET SECURITE
+config.php
+- Ligne 5 : classe config
+- Ligne 9 : getConnexion() ouvre PDO une seule fois, lit les variables d'environnement
+  et configure les exceptions, le format associe et les requetes preparees.
+
+config/Database.php
+- Ligne 7 : classe Database
+- Ligne 11 : getConnexion() reutilise l'objet PDO retourne par config.
+
+config/session.php
+- Ligne 3 : declare strict_types.
+- Ligne 5 : active le mode strict des sessions.
+- Ligne 6 : bloque les cookies HTTP JS.
+- Ligne 7 : autorise les cookies SameSite=Lax.
+- Ligne 13 : demarre la session.
+- Ligne 18 : expire une session inactive apres 1800 secondes.
+- Ligne 27 : ajoute les en-tetes de securite.
+
+3. POINT D ENTREE
+index.php
+- Ligne 3 : session commune.
+- Ligne 5 : recupere l'utilisateur connecte.
+- Ligne 30 : affiche la deconnexion ou les liens connexion/inscription.
+- Ligne 40 : affiche le lien vers le back-office seulement pour l'administrateur.
+
+views/frontoffice/login.php
+- Ligne 9 : cree le controleur utilisateur.
+- Ligne 17 : verifie le jeton CSRF.
+- Ligne 20 : appelle login(email, motDePasse).
+- Ligne 48 : fonction eLogin(), echappe les donnees affichees en HTML.
+
+views/frontoffice/logout.php
+- Ligne 5 : vide la session.
+- Ligne 8 : supprime le cookie de session.
+- Ligne 22 : detruit la session et redirige vers login.php.
+
+views/frontoffice/register.php
+- Ligne 9 : cree le controleur utilisateur.
+- Ligne 25 : verifie le jeton CSRF.
+- Ligne 29 : appelle register($_POST).
+- Ligne 39 : fonction eRegister(), echappe les donnees HTML.
+
+views/frontoffice/profil.php
+- Ligne 15 : cree le controleur utilisateur.
+- Ligne 24 : verifie le jeton CSRF.
+- Ligne 27 : appelle updateProfile() pour modifier le profil courant.
+- Ligne 29 : recharge les donnees de session.
+- Ligne 43 : charge le profil de l'utilisateur connecte.
+- Ligne 47 : fonction eProfil(), echappe les donnees HTML.
+
+4. MODULE UTILISATEUR
+controller/UtilisateurController.php
+- Ligne 7 : classe UtilisateurController.
+- Ligne 9 : recoit le modele Utilisateur.
+- Ligne 13 : register() valide l'inscription, le role, l'email et le mot de passe.
+- Ligne 70 : login() verifie les identifiants et le statut actif.
+- Ligne 89 : all() retourne tous les utilisateurs.
+- Ligne 94 : find() retourne un utilisateur par identifiant.
+- Ligne 99 : createByAdmin() valide et cree un compte depuis le back-office.
+- Ligne 149 : delete() protege le compte courant et le dernier administrateur.
+- Ligne 181 : updateProfile() permet la modification du profil front-office.
+- Ligne 237 : setActive() active ou desactive un autre utilisateur.
+
+model/Utilisateur.php
+- Ligne 7 : classe Utilisateur.
+- Ligne 13 : createWithDatabase() cree le modele avec PDO.
+- Ligne 18 : findByEmail() recherche un compte pour la connexion.
+- Ligne 29 : emailExists() teste un email deja utilise.
+- Ligne 36 : create() insere un utilisateur avec mot de passe hash.
+- Ligne 56 : findAll() liste tous les utilisateurs.
+- Ligne 66 : findById() cherche un utilisateur par id.
+- Ligne 78 : emailExistsExcept() teste un doublon pendant la modification.
+- Ligne 92 : delete() supprime une ligne utilisateur.
+- Ligne 98 : countAdministrateurs() protege le dernier administrateur.
+- Ligne 106 : setActive() modifie le champ actif.
+- Ligne 117 : updateProfile() modifie les informations du profil.
+
+views/backoffice/utilisateurs.php
+- Ligne 15 : cree le controleur utilisateur.
+- Ligne 33 : verifie le jeton CSRF.
+- Ligne 39 : lit l'action POST.
+- Ligne 42 : create ajoute un utilisateur.
+- Ligne 50 : set_active active/reactive ou desactive un utilisateur.
+- Ligne 58 : update est refuse; l'administrateur ne peut pas modifier un utilisateur.
+- Ligne 62 : delete supprime un utilisateur autorise.
+- Ligne 72 : charge la liste complete.
+- Ligne 76 : fonction eUser(), echappe les informations affichees.
+
+5. MODULE ASSOCIATION
+controller/AssociationController.php
+- Ligne 13 : index() liste les associations.
+- Ligne 18 : find() recherche une association.
+- Ligne 23 : store() valide les champs et cree une association.
+- Ligne 50 : update() valide puis modifie une association.
+- Ligne 78 : updateStatut() change le statut.
+- Ligne 83 : delete() supprime une association.
+
+model/Association.php
+- Ligne 16 : createWithDatabase() utilise PDO.
+- Ligne 21 : create() insere une association.
+- Ligne 42 : all() liste les associations.
+- Ligne 49 : find() cherche une association par id.
+- Ligne 58 : update() execute la modification SQL.
+- Ligne 84 : updateStatut() accepte, active ou desactive une association.
+- Ligne 96 : delete() supprime une association.
+- Ligne 102 : emailExists() empeche un email associe en doublon.
+
+views/frontoffice/association.php
+- Ligne 13 : cree le controleur association.
+- Ligne 31 : verifie le CSRF.
+- Ligne 33 : traite la creation.
+- Ligne 35 : associe la demande a l'utilisateur connecte.
+- Ligne 54 : fonction eAssociation(), echappe les sorties.
+
+views/backoffice/associations.php
+- Ligne 14 : cree le controleur association.
+- Ligne 32 : verifie le CSRF.
+- Ligne 39 : accepte une association avec le statut active.
+- Ligne 46 : modifie une association.
+- Ligne 55 : supprime une association.
+- Ligne 65 : charge une association pour le formulaire de modification.
+- Ligne 81 : charge toutes les associations.
+- Ligne 85 : fonction eAdminAssociation(), echappe les sorties.
+
+6. MODULE DON
+controller/DonController.php
+- Ligne 13 : index() liste les dons, avec filtre possible.
+- Ligne 18 : find() cherche un don.
+- Ligne 23 : associationsActives() fournit les associations actives au formulaire.
+- Ligne 28 : store() valide puis cree un don.
+- Ligne 47 : update() valide puis modifie un don.
+- Ligne 69 : updateStatut() change en_attente, confirme ou annule.
+- Ligne 74 : delete() supprime un don.
+
+model/Don.php
+- Ligne 13 : createWithDatabase() utilise PDO.
+- Ligne 18 : create() insere un don.
+- Ligne 38 : allWithJointure() joint les tables pour afficher les noms.
+- Ligne 59 : find() cherche un don.
+- Ligne 73 : update() modifie un don.
+- Ligne 94 : updateStatut() change son statut.
+- Ligne 105 : delete() supprime un don.
+- Ligne 111 : stats() calcule les statistiques du tableau de bord.
+- Ligne 123 : associationsActives() retourne les associations utilisables.
+
+views/frontoffice/don.php
+- Ligne 13 : cree le controleur don.
+- Ligne 29 : verifie le CSRF.
+- Ligne 33 : associe le don a l'utilisateur connecte.
+- Ligne 34 : appelle store() pour creer le don.
+- Ligne 49 : charge les associations actives.
+- Ligne 53 : fonction eDon(), echappe les sorties.
+
+views/backoffice/dons.php
+- Ligne 15 : cree le controleur don.
+- Ligne 25 : verifie le CSRF.
+- Ligne 31 : change le statut du don.
+- Ligne 36 : supprime un don.
+- Ligne 41 : modifie un don.
+- Ligne 59 : filtre les dons par statut.
+- Ligne 62 : charge les dons filtres.
+- Ligne 66 : charge les associations actives.
+- Ligne 73 : fonction eBack(), echappe les sorties.
+
+7. TABLEAU DE BORD
+views/backoffice/dashboard.php
+- Ligne 22 : fonction eDashboard(), echappe les statistiques affichees.
+La page controle le role administrateur, charge les statistiques des utilisateurs,
+des associations et des dons, puis affiche les liens de gestion.
+
+8. BASE DE DONNEES
+database/agriloop.sql
+- Ligne 1 : cree la base agriloop.
+- Ligne 7 : table utilisateur, avec actif et role.
+- Ligne 21 : table association, avec statut et id_user.
+- Ligne 34 : cle etrangere association -> utilisateur.
+- Ligne 39 : table don.
+- Ligne 49 : cle etrangere don -> association.
+- Ligne 52 : cle etrangere don -> utilisateur.
+
+database/install.php
+Execute le fichier SQL en ligne de commande.
+Installe les tables utilisateur, association et don.
+
+database/reset.php
+- Ligne 38 : supprime la base apres confirmation RESET.
+- Ligne 54 : recree les comptes utilisateur de demonstration.
+Les mots de passe sont hashes avec password_hash().
+
+9. POINTS TECHNIQUES POUR LE PROF
+- Architecture MVC : separation des vues, controleurs et modeles.
+- PDO : connexion centralisee, requetes preparees, mode exceptions.
+- Securite : CSRF, sessions, password_hash(), echappement HTML.
+- Droits : agriculteur pour les dons, acheteur pour les associations,
+  administrateur pour le back-office.
+- CRUD : associations et dons complets; utilisateurs sans modification back-office.
+- Relations : utilisateur -> association -> don via des cles etrangeres.
