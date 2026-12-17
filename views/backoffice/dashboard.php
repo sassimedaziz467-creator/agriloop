@@ -16,6 +16,7 @@ require_once __DIR__ . '/../../config/Database.php';
 $associationController = new AssociationController(Association::createWithDatabase());
 $donController = new DonController(Don::createWithDatabase());
 
+$donController->expirePending();
 $associations = $associationController->index();
 $dons = $donController->index();
 $stats = (new Don(Database::getConnexion()))->stats();

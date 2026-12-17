@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS don (
     quantite FLOAT NOT NULL,
     date_retrait DATE NOT NULL,
     remarque TEXT NULL,
-    statut ENUM('en_attente', 'confirme', 'annule') NOT NULL DEFAULT 'en_attente',
+    statut ENUM('en_attente', 'confirme', 'annule', 'expire', 'termine') NOT NULL DEFAULT 'en_attente',
     id_association INT UNSIGNED NOT NULL,
     id_user INT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

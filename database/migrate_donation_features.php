@@ -23,11 +23,16 @@ try {
     }
 
     $statusColumn = $pdo->query("SHOW COLUMNS FROM don LIKE 'statut'")->fetch();
-    if (!$statusColumn || strpos((string) $statusColumn['Type'], "'expire'") === false) {
+    $statusType = $statusColumn ? (string) $statusColumn['Type'] : '';
+    if (
+        !$statusColumn
+        || strpos($statusType, "'expire'") === false
+        || strpos($statusType, "'termine'") === false
+    ) {
         $pdo->exec(
-            "ALTER TABLE don MODIFY statut ENUM('en_attente', 'confirme', 'annule', 'expire') NOT NULL DEFAULT 'en_attente'"
+            "ALTER TABLE don MODIFY statut ENUM('en_attente', 'confirme', 'annule', 'expire', 'termine') NOT NULL DEFAULT 'en_attente'"
         );
-        echo 'Statut expire ajoute a la table don.' . PHP_EOL;
+        echo 'Statuts expire et termine ajoutes a la table don.' . PHP_EOL;
     }
 
     $indexes = array_column($pdo->query('SHOW INDEX FROM don')->fetchAll(), 'Key_name');

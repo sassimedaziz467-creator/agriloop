@@ -25,6 +25,11 @@ final class DonController
         return $this->don->associationsActives();
     }
 
+    public function expirePending(): int
+    {
+        return $this->don->expirePending();
+    }
+
     public function store(array $input): array
     {
         $errors = $this->validate($input);
@@ -46,11 +51,15 @@ final class DonController
 
     public function update(int $id, array $input): array
     {
-        $errors = $this->validate($input);
-        $statut = (string) ($input['statut'] ?? '');
-        if (!in_array($statut, ['en_attente', 'confirme', 'annule'], true)) {
-            $errors['statut'] = 'Statut invalide.';
+        $current = $this->don->find($id);
+        if ($current === null || !in_array($current['statut'], ['en_attente', 'confirme'], true)) {
+            return [
+                'success' => false,
+                'errors' => ['don' => 'Seuls les dons en attente ou confirmes peuvent etre modifies.'],
+            ];
         }
+
+        $errors = $this->validate($input);
         if ($errors) {
             return ['success' => false, 'errors' => $errors];
         }
@@ -59,11 +68,15 @@ final class DonController
             'quantite' => (float) $input['quantite'],
             'date_retrait' => $input['date_retrait'],
             'remarque' => trim((string) ($input['remarque'] ?? '')),
-            'statut' => $statut,
             'id_association' => (int) $input['id_association'],
         ]);
 
-        return ['success' => $updated];
+        return $updated
+            ? ['success' => true]
+            : [
+                'success' => false,
+                'errors' => ['don' => 'Le don a change de statut et ne peut plus etre modifie.'],
+            ];
     }
 
     public function updateStatut(int $id, string $statut): array
@@ -92,6 +105,8 @@ final class DonController
             [$year, $month, $day] = array_map('intval', explode('-', $date));
             if (!checkdate($month, $day, $year)) {
                 $errors['date_retrait'] = 'Saisissez une date valide.';
+            } elseif ($date < date('Y-m-d')) {
+                $errors['date_retrait'] = 'La date de retrait ne peut pas etre dans le passe.';
             }
         }
         if ($associationId === false || $associationId <= 0) {

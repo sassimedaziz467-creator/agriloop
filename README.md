@@ -163,6 +163,32 @@ etre supprimees lorsqu'aucun avis ne les reference; sinon, elles peuvent etre
 desactivees pour conserver l'historique. Un auteur peut modifier ou supprimer
 ses avis, commentaires et signalements encore en attente. L'administrateur peut
 gerer les avis et signalements depuis l'espace de moderation.
+
+### Cycle de vie des dons
+
+Un don en attente peut etre confirme ou annule. Un don confirme peut etre
+annule ou marque comme retire; les dons en attente dont la date de retrait est
+passee expirent automatiquement lorsqu'un administrateur consulte le tableau
+de bord ou la gestion des dons. Les retraits confirmes dont la date est passee
+restent visibles comme etant en retard afin qu'ils puissent etre clotures ou
+annules. Les dates de retrait passees ne sont pas acceptees pour les nouvelles
+propositions.
+
+Apres mise a jour du code sur une base existante, demarrer MySQL puis executer
+la migration non destructive qui ajoute les statuts de don necessaires :
+
+```powershell
+cd C:\xampp\htdocs\agriloop
+C:\xampp\php\php.exe database\migrate_donation_features.php
+```
+
+Le traitement d'expiration peut egalement etre execute periodiquement en CLI :
+
+```powershell
+cd C:\xampp\htdocs\agriloop
+C:\xampp\php\php.exe database\expire_pending_donations.php
+```
+
 Le tableau de bord affiche les totaux des avis et signalements. Depuis l'espace
 de moderation, l'administrateur peut bloquer le compte d'un auteur associe a un
 avis, consulter tous les avis et supprimer un avis avec ses donnees associees.

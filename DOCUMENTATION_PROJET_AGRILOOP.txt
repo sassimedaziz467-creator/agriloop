@@ -140,7 +140,10 @@ controller/DonController.php
 - Ligne 23 : associationsActives() fournit les associations actives au formulaire.
 - Ligne 28 : store() valide puis cree un don.
 - Ligne 47 : update() valide puis modifie un don.
-- Ligne 69 : updateStatut() change en_attente, confirme ou annule.
+- Ligne 69 : updateStatut() applique le cycle en_attente -> confirme/annule,
+  puis confirme -> termine/annule; les statuts terminaux ne sont pas reouverts.
+- Ligne suivante : expirePending() expire les dons en attente dont la date de
+  retrait est passee.
 - Ligne 74 : delete() supprime un don.
 
 model/Don.php
@@ -153,6 +156,8 @@ model/Don.php
 - Ligne 105 : delete() supprime un don.
 - Ligne 111 : stats() calcule les statistiques du tableau de bord.
 - Ligne 123 : associationsActives() retourne les associations utilisables.
+Les dons en attente expires sont exclus des actions; les dons confirmes en
+retard restent visibles jusqu'a leur retrait ou leur annulation.
 
 views/frontoffice/don.php
 - Ligne 13 : cree le controleur don.
@@ -188,6 +193,9 @@ database/agriloop.sql
 - Ligne 39 : table don.
 - Ligne 49 : cle etrangere don -> association.
 - Ligne 52 : cle etrangere don -> utilisateur.
+La colonne don.statut accepte en_attente, confirme, annule, expire et termine.
+Pour une base existante, executer `database/migrate_donation_features.php`;
+`database/expire_pending_donations.php` lance le traitement d'expiration en CLI.
 
 database/install.php
 Execute le fichier SQL en ligne de commande.

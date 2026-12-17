@@ -147,7 +147,7 @@ function eDon(mixed $value): string
 
                 <div class="field">
                     <label for="date_retrait">Date de retrait <span>*</span></label>
-                    <input id="date_retrait" name="date_retrait" type="date" required value="<?= eDon($old['date_retrait']) ?>">
+                    <input id="date_retrait" name="date_retrait" type="date" min="<?= eDon(date('Y-m-d')) ?>" required value="<?= eDon($old['date_retrait']) ?>">
                     <?php if (isset($errors['date_retrait'])): ?><small class="field-error"><?= eDon($errors['date_retrait']) ?></small><?php endif; ?>
                 </div>
 
