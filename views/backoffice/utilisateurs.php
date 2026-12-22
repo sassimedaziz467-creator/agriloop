@@ -123,6 +123,8 @@ function eUser(mixed $value): string
             <p class="nav-title">Tableau de bord</p>
             <a class="admin-nav-link" href="dashboard.php">Vue generale</a>
             <a class="admin-nav-link active" href="utilisateurs.php">Utilisateurs <span><?= count($users) ?></span></a>
+            <a class="admin-nav-link" href="offres.php">Offres et produits</a>
+            <a class="admin-nav-link" href="signalements.php">Avis et signalements</a>
             <p class="nav-title">Gestion</p>
             <a class="admin-nav-link" href="associations.php">Associations</a>
             <a class="admin-nav-link" href="dons.php">Dons</a>

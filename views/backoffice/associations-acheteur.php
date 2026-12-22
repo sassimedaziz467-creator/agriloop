@@ -15,8 +15,10 @@ if (($currentUser['role'] ?? '') !== 'acheteur') {
 }
 
 require_once __DIR__ . '/../../controller/AssociationController.php';
+require_once __DIR__ . '/../../controller/DonController.php';
 
 $associationController = new AssociationController(Association::createWithDatabase());
+$donController = new DonController(Don::createWithDatabase());
 $userId = (int) $currentUser['id'];
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -30,6 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['flash'] = $result['success']
             ? ['type' => 'success', 'message' => 'Votre association a ete annulee.']
             : ['type' => 'error', 'message' => $result['errors']['association'] ?? 'Annulation impossible.'];
+    } elseif ((string) ($_POST['action'] ?? '') === 'rate') {
+        $result = $donController->rateDonor($userId, $_POST);
+        $_SESSION['flash'] = $result['success']
+            ? ['type' => 'success', 'message' => 'Votre evaluation du donateur a ete enregistree.']
+            : ['type' => 'error', 'message' => $result['errors']['rating'] ?? 'Evaluation impossible.'];
     } else {
         $_SESSION['flash'] = ['type' => 'error', 'message' => 'Action non autorisee.'];
     }
@@ -39,8 +46,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $filters = $associationController->normalizeFilters($_GET);
+$donController->expirePending();
 $associations = $associationController->forUser($userId, $filters);
 $stats = $associationController->statistics($filters, $userId);
+$donOffers = $donController->offersForBuyer($userId);
+$leaderboard = array_slice($donController->donorLeaderboard(), 0, 5);
 $exportQuery = http_build_query(array_filter($filters, static fn (string $value): bool => $value !== ''));
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
@@ -57,7 +67,8 @@ function eBuyerAssociations(mixed $value): string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mes associations | AgriLoop</title>
     <link rel="stylesheet" href="../frontoffice/styles.css">
-    <link rel="stylesheet" href="../frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="../frontoffice/freshcart-template.css?v=20261222-4">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <div class="admin-layout">
@@ -69,6 +80,7 @@ function eBuyerAssociations(mixed $value): string
             <a class="admin-nav-link" href="../frontoffice/association.php">Enregistrer une association</a>
             <p class="nav-title">Compte</p>
             <a class="admin-nav-link" href="../frontoffice/profil.php">Mon profil</a>
+            <a class="admin-nav-link" href="../../index.php">Retour au site</a>
             <a class="admin-nav-link" href="../frontoffice/logout.php">Deconnexion</a>
         </nav>
     </aside>
@@ -84,6 +96,106 @@ function eBuyerAssociations(mixed $value): string
             <?php endif; ?>
             <section class="admin-panel">
                 <div class="admin-panel-head">
+                    <div><h2>Meilleurs donateurs</h2><p class="subtitle">Score sur 100 : 60 % note moyenne apres retrait + 40 % quantite remise, comparee au meilleur donateur.</p></div>
+                </div>
+                <div class="donor-ranking-grid">
+                    <?php if (!$leaderboard): ?>
+                        <article class="stat-card"><p>Le classement apparaitra apres le premier retrait termine.</p></article>
+                    <?php endif; ?>
+                    <?php foreach ($leaderboard as $rank => $donor): ?>
+                        <?php $score = (float) $donor['score']; ?>
+                        <article class="stat-card donor-score-card">
+                            <div class="donor-score-head">
+                                <span class="donor-rank-bubble <?= $rank === 0 ? 'is-top-rank' : '' ?>"><i class="bi bi-trophy-fill" aria-hidden="true"></i> #<?= $rank + 1 ?></span>
+                                <p><i class="bi bi-geo-alt" aria-hidden="true"></i> <?= eBuyerAssociations($donor['ville']) ?></p>
+                            </div>
+                            <strong><?= eBuyerAssociations($donor['prenom'] . ' ' . $donor['nom']) ?></strong>
+                            <div class="donor-score-metrics">
+                                <span class="score-highlight"><i class="bi bi-stars" aria-hidden="true"></i> <?= number_format($score, 1, ',', ' ') ?>/100</span>
+                                <span><i class="bi bi-star-fill" aria-hidden="true"></i> <?= number_format((float) $donor['average_rating'], 1, ',', ' ') ?>/5 · <?= (int) $donor['rating_count'] ?> avis</span>
+                                <span><i class="bi bi-box-seam" aria-hidden="true"></i> <?= number_format((float) $donor['completed_kg'], 1, ',', ' ') ?> kg · <?= (int) $donor['completed_count'] ?> retraits</span>
+                            </div>
+                            <div class="score-track" role="meter" aria-label="Score du donateur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= number_format($score, 1, '.', '') ?>"><span style="width: <?= min(100, max(0, $score)) ?>%"></span></div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+
+            <section class="admin-panel">
+                <div class="admin-panel-head">
+                    <div><h2>Dons proposes a mes associations</h2><p class="subtitle">La carte n est visible qu au proprietaire de l association. La distance affichee est a vol d oiseau. OpenStreetMap recoit les coordonnees lorsque la carte ou l itineraire est demande.</p></div>
+                </div>
+                <div class="donation-offer-grid">
+                    <?php if (!$donOffers): ?>
+                        <article class="stat-card"><p>Aucun don en cours ou retire pour vos associations.</p></article>
+                    <?php endif; ?>
+                    <?php foreach ($donOffers as $offer): ?>
+                        <?php
+                            $donorCoordinates = LocationCoordinates::parse(
+                                $offer['donor_latitude'],
+                                $offer['donor_longitude']
+                            );
+                            $associationCoordinates = LocationCoordinates::parse(
+                                $offer['association_latitude'],
+                                $offer['association_longitude']
+                            );
+                            $mapPayload = [
+                                'donor' => [
+                                    'latitude' => $donorCoordinates['latitude'],
+                                    'longitude' => $donorCoordinates['longitude'],
+                                    'label' => $offer['donor_prenom'] . ' ' . $offer['donor_nom'] . ' · ' . $offer['donor_ville'],
+                                ],
+                                'association' => [
+                                    'latitude' => $associationCoordinates['latitude'],
+                                    'longitude' => $associationCoordinates['longitude'],
+                                    'label' => $offer['association_nom'] . ' · ' . $offer['association_ville'],
+                                ],
+                            ];
+                            $mapJson = json_encode($mapPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+                        ?>
+                        <article class="card donation-offer-card">
+                            <div class="card-heading">
+                                <span class="card-icon"><i class="bi bi-box2-heart" aria-hidden="true"></i></span>
+                                <div>
+                                    <p class="eyebrow"><?= eBuyerAssociations($offer['association_nom']) ?></p>
+                                    <h3><?= eBuyerAssociations($offer['produit']) ?> · <?= number_format((float) $offer['quantite'], 1, ',', ' ') ?> kg</h3>
+                                    <p class="subtitle">Don de <?= eBuyerAssociations($offer['donor_prenom'] . ' ' . $offer['donor_nom']) ?> · <?= eBuyerAssociations($offer['donor_ville']) ?></p>
+                                </div>
+                            </div>
+                            <p><span class="status <?= eBuyerAssociations($offer['statut']) ?>"><?= eBuyerAssociations(str_replace('_', ' ', $offer['statut'])) ?></span> · Retrait <?= eBuyerAssociations(date('d/m/Y', strtotime($offer['date_retrait']))) ?></p>
+                            <p class="subtitle">
+                                Note donateur : <?= number_format((float) $offer['donor_average_rating'], 1, ',', ' ') ?>/5
+                                (<?= (int) $offer['donor_rating_count'] ?> avis)
+                                <?php if ($offer['distance_km'] !== null): ?>
+                                    · Distance directe : <?= number_format((float) $offer['distance_km'], 1, ',', ' ') ?> km
+                                <?php endif; ?>
+                            </p>
+                            <button class="button secondary" type="button" data-map-load hidden>Afficher la carte</button>
+                            <div class="donation-map" data-donation-map="<?= eBuyerAssociations($mapJson ?: '{}') ?>" role="region" aria-label="Carte du donateur et de l'association" hidden></div>
+                            <p class="map-status subtitle" data-map-status aria-live="polite">La carte n'est pas chargee. Vos coordonnees ne sont envoyees a OpenStreetMap qu'a l'affichage de la carte ou de l'itineraire.</p>
+                            <a class="button secondary map-directions" data-directions-link target="_blank" rel="noopener noreferrer" hidden>Ouvrir l'itineraire OpenStreetMap</a>
+                            <?php if ($offer['statut'] === 'termine'): ?>
+                                <form class="donor-rating-form" method="post">
+                                    <input type="hidden" name="csrf_token" value="<?= eBuyerAssociations($_SESSION['csrf_token']) ?>">
+                                    <input type="hidden" name="action" value="rate">
+                                    <input type="hidden" name="id_don" value="<?= (int) $offer['id'] ?>">
+                                    <label for="rating-<?= (int) $offer['id'] ?>">Votre note apres retrait</label>
+                                    <select id="rating-<?= (int) $offer['id'] ?>" name="note" required>
+                                        <option value="">Choisir</option>
+                                        <?php for ($note = 5; $note >= 1; $note--): ?>
+                                            <option value="<?= $note ?>" <?= (int) ($offer['my_rating'] ?? 0) === $note ? 'selected' : '' ?>><?= $note ?> / 5 etoiles</option>
+                                        <?php endfor; ?>
+                                    </select>
+                                    <button class="button secondary" type="submit">Enregistrer la note</button>
+                                </form>
+                            <?php endif; ?>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+
+            <section class="admin-panel">
+                <div class="admin-panel-head filter-panel-head">
                     <div><h2>Rechercher dans mon historique</h2><p class="subtitle">Consultez les associations creees par votre compte.</p></div>
                     <form class="filter-form" method="get">
                         <div class="filter-field">
@@ -124,11 +236,11 @@ function eBuyerAssociations(mixed $value): string
                 </div>
             </section>
             <div class="stats-grid">
-                <article class="stat-card"><p>Associations filtrees</p><strong><?= (int) ($stats['total'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Actives</p><strong><?= (int) ($stats['actives'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>En attente</p><strong><?= (int) ($stats['en_attente'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Inactives</p><strong><?= (int) ($stats['inactives'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Objectifs mensuels cumules</p><strong><?= number_format((float) ($stats['objectif_total_kg'] ?? 0), 1, ',', ' ') ?> kg</strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><p>Associations filtrees</p></div><strong><?= (int) ($stats['total'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><p>Actives</p></div><strong><?= (int) ($stats['actives'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><p>En attente</p></div><strong><?= (int) ($stats['en_attente'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--rose"><i class="bi bi-pause-circle" aria-hidden="true"></i></span><p>Inactives</p></div><strong><?= (int) ($stats['inactives'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--blue"><i class="bi bi-bullseye" aria-hidden="true"></i></span><p>Objectifs mensuels cumules</p></div><strong><?= number_format((float) ($stats['objectif_total_kg'] ?? 0), 1, ',', ' ') ?> kg</strong></article>
             </div>
 
             <?php if (!$associations): ?>
@@ -140,6 +252,10 @@ function eBuyerAssociations(mixed $value): string
 
             <?php foreach ($associations as $association): ?>
                 <?php
+                    $imageFilename = (string) ($association['image_path'] ?? '');
+                    $imageUrl = ImageStorage::isValidFilename($imageFilename)
+                        ? '../../uploads/associations/' . rawurlencode($imageFilename)
+                        : null;
                     $goal = (float) $association['objectif_mensuel_kg'];
                     $goalReceived = (float) $association['objectif_mensuel_recu_kg'];
                     $goalPercent = $goal > 0 ? (int) round(($goalReceived / $goal) * 100) : 0;
@@ -147,11 +263,24 @@ function eBuyerAssociations(mixed $value): string
                     $capacity = (float) $association['capacite_kg'];
                     $capacityUsed = (float) $association['capacite_mensuelle_utilisee_kg'];
                     $capacityRemaining = max(0, $capacity - $capacityUsed);
+                    $capacityPercent = $capacity > 0 ? (int) round(($capacityUsed / $capacity) * 100) : 0;
+                    $capacityBar = min(100, max(0, $capacityPercent));
+                    $need = (float) $association['quantite_demandee_kg'];
+                    $needReceived = (float) $association['quantite_recue_kg'];
+                    $needPercent = $need > 0 ? (int) round(($needReceived / $need) * 100) : 0;
+                    $needBar = min(100, max(0, $needPercent));
                 ?>
                 <section class="admin-panel" style="margin-bottom:20px;">
                     <div class="admin-panel-head">
                         <div>
-                            <h2><?= eBuyerAssociations($association['nom']) ?></h2>
+                            <div class="association-panel-identity">
+                                <?php if ($imageUrl !== null): ?>
+                                    <img class="association-panel-photo" src="<?= eBuyerAssociations($imageUrl) ?>" alt="Photo de <?= eBuyerAssociations($association['nom']) ?>">
+                                <?php else: ?>
+                                    <span class="association-panel-photo association-panel-photo--placeholder"><i class="bi bi-house-heart" aria-hidden="true"></i></span>
+                                <?php endif; ?>
+                                <h2><?= eBuyerAssociations($association['nom']) ?></h2>
+                            </div>
                             <p class="subtitle"><?= eBuyerAssociations($association['ville']) ?> · <?= eBuyerAssociations($association['domaine']) ?> · Enregistree le <?= !empty($association['created_at']) ? date('d/m/Y', strtotime($association['created_at'])) : '—' ?> · Seul un administrateur peut accepter ou supprimer</p>
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -172,24 +301,30 @@ function eBuyerAssociations(mixed $value): string
                     <?php endif; ?>
                     <div class="stats-grid">
                         <article class="stat-card">
-                            <p>Objectif mensuel · <?= date('m/Y') ?></p>
+                            <div class="stat-card-head"><span class="stat-icon stat-icon--blue"><i class="bi bi-bullseye" aria-hidden="true"></i></span><p>Objectif mensuel · <?= date('m/Y') ?></p></div>
                             <strong><?= $goal > 0 ? number_format($goalPercent, 0, ',', ' ') . ' %' : 'Non defini' ?></strong>
                             <small><?= number_format($goalReceived, 1, ',', ' ') ?> / <?= number_format($goal, 1, ',', ' ') ?> kg confirmes</small>
                             <?php if ($goal > 0): ?><div class="association-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $goalBar ?>"><span style="width: <?= $goalBar ?>%"></span></div><?php endif; ?>
                         </article>
                         <article class="stat-card">
-                            <p>Capacite mensuelle</p>
+                            <div class="stat-card-head"><span class="stat-icon stat-icon--amber"><i class="bi bi-speedometer2" aria-hidden="true"></i></span><p>Capacite mensuelle</p></div>
                             <strong><?= number_format($capacityRemaining, 1, ',', ' ') ?> kg</strong>
                             <?php if ($capacity <= 0): ?>
                                 <small>Definissez une capacite positive pour permettre la reception de dons.</small>
                             <?php else: ?>
                                 <small>restants · <?= number_format($capacityUsed, 1, ',', ' ') ?> / <?= number_format($capacity, 1, ',', ' ') ?> kg utilises</small>
+                                <div class="association-progress association-progress--amber" role="progressbar" aria-label="Capacite mensuelle utilisee" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $capacityBar ?>"><span style="width: <?= $capacityBar ?>%"></span></div>
+                                <small><?= $capacityPercent ?> % de la capacite utilisee</small>
                             <?php endif; ?>
                         </article>
                         <article class="stat-card">
-                            <p>Produit demande</p>
+                            <div class="stat-card-head"><span class="stat-icon"><i class="bi bi-basket" aria-hidden="true"></i></span><p>Produit demande</p></div>
                             <strong><?= eBuyerAssociations($association['produit_demande'] ?: 'Non defini') ?></strong>
-                            <small><?= number_format((float) $association['besoin_total_kg'], 1, ',', ' ') ?> kg demandes</small>
+                            <small><?= $need > 0 ? number_format($needReceived, 1, ',', ' ') . ' / ' . number_format($need, 1, ',', ' ') . ' kg recus' : 'Besoin non defini' ?></small>
+                            <?php if ($need > 0): ?>
+                                <div class="association-progress association-progress--blue" role="progressbar" aria-label="Besoin produit recu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $needBar ?>"><span style="width: <?= $needBar ?>%"></span></div>
+                                <small><?= $needPercent ?> % du besoin recu</small>
+                            <?php endif; ?>
                         </article>
                     </div>
                     <div class="table-wrap">
@@ -221,5 +356,7 @@ function eBuyerAssociations(mixed $value): string
         </section>
     </main>
 </div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../assets/donation-maps.js"></script>
 </body>
 </html>

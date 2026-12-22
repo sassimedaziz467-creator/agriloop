@@ -44,6 +44,9 @@ $old = [
     'quantite_demandee_kg' => (string) $association['quantite_demandee_kg'],
     'capacite_kg' => (string) $association['capacite_kg'],
     'objectif_mensuel_kg' => (string) $association['objectif_mensuel_kg'],
+    'latitude' => (string) ($association['latitude'] ?? ''),
+    'longitude' => (string) ($association['longitude'] ?? ''),
+    'image_path' => (string) ($association['image_path'] ?? ''),
 ];
 
 if (empty($_SESSION['csrf_token'])) {
@@ -54,7 +57,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
         $errors['csrf'] = 'Session invalide. Rechargez la page.';
     } else {
-        $result = $controller->updateForUser((int) $id, $userId, $_POST);
+        $result = $controller->updateForUser(
+            (int) $id,
+            $userId,
+            $_POST,
+            $_FILES['image'] ?? null,
+            isset($_POST['remove_image'])
+        );
         if ($result['success']) {
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Association modifiee. Elle reste soumise aux regles de validation.'];
             header('Location: associations-acheteur.php');
@@ -77,25 +86,38 @@ function eEditBuyerAssociation(mixed $value): string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Modifier mon association | AgriLoop</title>
     <link rel="stylesheet" href="../frontoffice/styles.css">
-    <link rel="stylesheet" href="../frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="../frontoffice/freshcart-template.css?v=20261222-4">
 </head>
 <body>
-<div class="page">
-    <main class="content" style="max-width:900px;margin:40px auto;">
-        <div class="page-heading">
-            <div>
-                <p class="eyebrow">Espace acheteur</p>
-                <h1>Modifier mon association</h1>
-                <p class="subtitle">Vous gerez les informations, les objectifs et la capacite. Seul un administrateur peut accepter ou supprimer l'association.</p>
-            </div>
-        </div>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <a class="brand" href="associations-acheteur.php"><span class="brand-mark"></span><span>AgriLoop<small>Espace acheteur</small></span></a>
+        <nav aria-label="Navigation acheteur">
+            <p class="nav-title">Mes activites</p>
+            <a class="admin-nav-link active" href="associations-acheteur.php">Mes associations</a>
+            <a class="admin-nav-link" href="../frontoffice/association.php">Enregistrer une association</a>
+            <p class="nav-title">Compte</p>
+            <a class="admin-nav-link" href="../frontoffice/profil.php">Mon profil</a>
+            <a class="admin-nav-link" href="../../index.php">Retour au site</a>
+            <a class="admin-nav-link" href="../frontoffice/logout.php">Deconnexion</a>
+        </nav>
+    </aside>
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <div><p class="eyebrow">Espace acheteur</p><h1>Modifier mon association</h1></div>
+            <a class="button secondary" href="associations-acheteur.php">Retour a mes associations</a>
+        </header>
+        <section class="admin-content">
+        <p class="subtitle">Vous gerez les informations, les objectifs et la capacite. Seul un administrateur peut accepter ou supprimer l'association.</p>
         <article class="card" style="padding:24px;">
             <?php foreach ($errors as $error): ?>
                 <p class="field-error" role="alert"><?= eEditBuyerAssociation($error) ?></p>
             <?php endforeach; ?>
-            <form class="form-grid" method="post">
+            <form class="form-grid" method="post" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?= eEditBuyerAssociation($_SESSION['csrf_token']) ?>">
                 <input type="hidden" name="id" value="<?= (int) $id ?>">
+                <input type="hidden" id="association-latitude" name="latitude" value="<?= eEditBuyerAssociation($old['latitude']) ?>">
+                <input type="hidden" id="association-longitude" name="longitude" value="<?= eEditBuyerAssociation($old['longitude']) ?>">
                 <div class="field">
                     <label for="nom">Nom de l'association *</label>
                     <input id="nom" name="nom" type="text" minlength="3" maxlength="150" required value="<?= eEditBuyerAssociation($old['nom']) ?>">
@@ -126,6 +148,16 @@ function eEditBuyerAssociation(mixed $value): string
                     <input id="responsable" name="responsable" type="text" minlength="3" maxlength="150" required value="<?= eEditBuyerAssociation($old['responsable']) ?>">
                     <?php if (isset($errors['responsable'])): ?><small class="field-error"><?= eEditBuyerAssociation($errors['responsable']) ?></small><?php endif; ?>
                 </div>
+                <div class="field field-full">
+                    <label for="association-image">Photo de l'association</label>
+                    <?php if (ImageStorage::isValidFilename($old['image_path'])): ?>
+                        <img class="association-form-photo" src="../../uploads/associations/<?= rawurlencode($old['image_path']) ?>" alt="Photo actuelle de l'association">
+                        <label class="checkbox-field"><input type="checkbox" name="remove_image" value="1"> Supprimer la photo actuelle</label>
+                    <?php endif; ?>
+                    <input id="association-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+                    <small class="subtitle">JPG, PNG ou WEBP · 5 Mo maximum. Une nouvelle photo remplacera l'actuelle.</small>
+                    <?php if (isset($errors['image'])): ?><small class="field-error"><?= eEditBuyerAssociation($errors['image']) ?></small><?php endif; ?>
+                </div>
                 <div class="field">
                     <label for="produit_demande">Produit demande *</label>
                     <input id="produit_demande" name="produit_demande" type="text" minlength="2" maxlength="100" required value="<?= eEditBuyerAssociation($old['produit_demande']) ?>">
@@ -146,6 +178,14 @@ function eEditBuyerAssociation(mixed $value): string
                     <input id="capacite_kg" name="capacite_kg" type="number" min="0" max="1000000" step="0.1" required value="<?= eEditBuyerAssociation($old['capacite_kg']) ?>">
                     <?php if (isset($errors['capacite_kg'])): ?><small class="field-error"><?= eEditBuyerAssociation($errors['capacite_kg']) ?></small><?php endif; ?>
                 </div>
+                <div class="field field-full location-picker">
+                    <label>Position GPS de l'association (facultatif)</label>
+                    <button class="button secondary" type="button" data-location-button>Mettre a jour ma position GPS</button>
+                    <p class="subtitle" data-location-status aria-live="polite">
+                        <?= $old['latitude'] !== '' && $old['longitude'] !== '' ? 'Position GPS enregistree.' : 'Aucune position GPS enregistree.' ?>
+                    </p>
+                    <?php if (isset($errors['location'])): ?><small class="field-error"><?= eEditBuyerAssociation($errors['location']) ?></small><?php endif; ?>
+                </div>
                 <p class="subtitle field-full">La capacite ne peut pas etre inferieure aux dons recus ou reserves pour un mois en cours ou futur.</p>
                 <div class="form-actions field-full">
                     <a class="button neutral" href="associations-acheteur.php">Annuler</a>
@@ -153,8 +193,10 @@ function eEditBuyerAssociation(mixed $value): string
                 </div>
             </form>
         </article>
+        </section>
     </main>
 </div>
 <script src="../assets/typing-controls.js"></script>
+<script src="../assets/location-picker.js"></script>
 </body>
 </html>

@@ -1,13 +1,13 @@
 :root {
-  --fc-green: #22502f;
-  --fc-green-dark: #173923;
-  --fc-green-soft: #e8efdf;
-  --fc-gold: #e9b949;
+  --fc-green: #116530;
+  --fc-green-dark: #17462a;
+  --fc-green-soft: #e8f1e7;
+  --fc-gold: #e5b84b;
   --fc-navy: #24372b;
-  --fc-text: #24372b;
+  --fc-text: #2f4034;
   --fc-muted: #738078;
-  --fc-line: #ddd9ca;
-  --fc-bg: #f7f3e8;
+  --fc-line: #dedbd1;
+  --fc-bg: #f5f3ed;
 }
 
 body {
@@ -16,8 +16,8 @@ body {
 }
 
 body::before {
-  background: url("parcel-field.jpg") center / cover no-repeat;
-  opacity: .24;
+  background: url("../assets/agriculture-v1.0.0/img/page-title-bg.webp") center / cover no-repeat;
+  opacity: .12;
 }
 
 .page {
@@ -26,37 +26,36 @@ body::before {
 
 .site-header {
   height: auto;
-  color: #fff;
-  background: linear-gradient(115deg, #255334, #173923);
-  border-color: var(--fc-gold);
-  border-bottom-width: 4px;
+  color: var(--fc-navy);
+  background: rgba(255, 255, 255, .97);
+  border-color: var(--fc-line);
+  border-bottom: 3px solid var(--fc-green);
   border-radius: 12px;
   padding: 0 28px;
-  box-shadow: 0 8px 24px rgba(25, 55, 34, .16);
+  box-shadow: 0 8px 26px rgba(36, 55, 43, .08);
 }
 
-.brand,
-.main-nav a {
-  color: #fff;
+.brand {
+  color: var(--fc-navy);
 }
 
 .brand-mark {
   background:
     linear-gradient(135deg, transparent 48%, #fff 49% 54%, transparent 55%),
-    var(--fc-gold);
-  border-color: rgba(255, 255, 255, .35);
+    var(--fc-green);
+  border-color: #dcebdd;
 }
 
 .main-nav a:hover,
 .main-nav a[aria-current="page"] {
-  color: #fff7df;
-  background: rgba(255, 255, 255, .12);
+  color: var(--fc-green);
+  background: var(--fc-green-soft);
 }
 
 .content {
-  background: rgba(255, 253, 247, .97);
+  background: rgba(255, 255, 255, .97);
   border-color: var(--fc-line);
-  box-shadow: 0 14px 34px rgba(40, 70, 45, .11);
+  box-shadow: 0 14px 34px rgba(36, 55, 43, .08);
 }
 
 .content.fo-main {
@@ -68,18 +67,18 @@ body::before {
 .page-heading {
   color: #fff;
   background:
-    linear-gradient(90deg, rgba(20, 67, 39, .94), rgba(34, 80, 47, .62)),
-    url("parcel-field.jpg") center 58% / cover no-repeat;
+    linear-gradient(100deg, rgba(18, 61, 36, .94), rgba(18, 61, 36, .56)),
+    url("../assets/agriculture-v1.0.0/img/page-title-bg.webp") center 56% / cover no-repeat;
   border-color: rgba(34, 80, 47, .16);
 }
 
 .page-heading .eyebrow {
-  color: #e9d99d;
+  color: #f0cd73;
 }
 
 .page-heading h1,
 .page-heading h2 {
-  color: #f3cf70;
+  color: #fff;
 }
 
 .page-heading .subtitle {
@@ -87,12 +86,12 @@ body::before {
 }
 
 .fo-sidebar {
-  background: linear-gradient(155deg, #255334, #173923 76%);
-  box-shadow: 0 12px 28px rgba(25, 55, 34, .18);
+  background: linear-gradient(155deg, #1b5631, #123b25 78%);
+  box-shadow: 0 12px 28px rgba(36, 55, 43, .16);
 }
 
 .fo-sidebar p {
-  color: #e9d99d;
+  color: #e5c76f;
 }
 
 .fo-sidebar a:hover,
@@ -104,14 +103,14 @@ body::before {
 
 .card {
   border-color: var(--fc-line);
-  box-shadow: 0 10px 26px rgba(40, 70, 45, .08);
+  box-shadow: 0 10px 26px rgba(36, 55, 43, .07);
 }
 
 .card-icon {
-  color: var(--fc-green-dark);
-  background: #e8efdf;
-  border: 1px solid #d6e4ca;
-  box-shadow: none;
+  color: #fff;
+  background: var(--fc-green);
+  border: 1px solid var(--fc-green);
+  box-shadow: 0 5px 12px rgba(17, 101, 48, .16);
 }
 
 input:focus,
@@ -122,27 +121,27 @@ textarea:focus {
 }
 
 .button {
-  color: var(--fc-green-dark);
-  background: var(--fc-gold);
-  border-color: var(--fc-gold);
+  color: #fff;
+  background: var(--fc-green);
+  border-color: var(--fc-green);
 }
 
 .button:hover {
-  color: var(--fc-green-dark);
-  background: #dfab3e;
-  border-color: #dfab3e;
+  color: #fff;
+  background: var(--fc-green-dark);
+  border-color: var(--fc-green-dark);
 }
 
 .button.secondary {
   color: var(--fc-green-dark);
-  background: #f5f3e9;
-  border-color: #d7d2c1;
+  background: #fff;
+  border-color: #cbd9cc;
 }
 
 .button.neutral {
   color: var(--fc-muted);
-  background: #f4f4ed;
-  border-color: #dedfd3;
+  background: #f4f5f1;
+  border-color: var(--fc-line);
 }
 
 .alert.success {
@@ -182,10 +181,23 @@ textarea:focus {
   .site-header {
     margin-bottom: 0;
     padding: 14px 16px 0;
-    background: linear-gradient(155deg, #255334, #173923 76%);
+    color: var(--fc-navy);
+    background: rgba(255, 255, 255, .98);
+    border-bottom: 3px solid var(--fc-green);
     border-right: 0;
     border-left: 0;
     border-radius: 0;
+  }
+
+  .site-header .brand,
+  .site-header .main-nav a {
+    color: var(--fc-navy);
+  }
+
+  .site-header .main-nav a:hover,
+  .site-header .main-nav a[aria-current="page"] {
+    color: var(--fc-green);
+    background: var(--fc-green-soft);
   }
 
   .content.fo-main {

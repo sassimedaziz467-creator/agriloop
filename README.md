@@ -9,9 +9,34 @@ AgriLoop est un projet web PHP/MySQL developpe en equipe par quatre membres.
 - Belhoula Firas : avis et signalements
 - Aziz Sassi : parcelles et consommations d'eau
 
+Les modules sont reunis dans le meme site d'equipe. La branche de travail des
+dons et associations part du socle commun; les liens **Offres** et **Avis** sont
+les autres modules deja integres par l'equipe, pas une autre copie de votre
+espace.
+
+## Acces aux metiers
+
+- Acheteur : **Associations** pour voir les partenaires actifs, puis **Mes
+  associations** apres connexion pour deposer une demande, declarer un produit
+  recherche, definir besoin/capacite et suivre la validation.
+- Agriculteur : **Dons** pour proposer un produit demande, puis **Mes dons**
+  apres connexion pour filtrer l'historique, modifier/annuler une proposition
+  en attente et exporter son rapport.
+- Classement : les agriculteurs et acheteurs voient les meilleurs donateurs.
+  Le score sur 100 combine 60 % de la note moyenne des associations et 40 %
+  du volume remis, normalise par rapport au premier donateur. Seuls les retraits
+  termines sont comptes; une association peut noter apres le retrait.
+- Carte : un agriculteur ou acheteur peut partager sa position GPS avec son
+  accord. Seul l'acheteur proprietaire de l'association voit la position du don
+  correspondant. La distance indiquee est a vol d'oiseau; OpenStreetMap ouvre
+  l'itineraire routier. Les coordonnees necessaires a l'affichage ou a
+  l'itineraire sont transmises au service OpenStreetMap.
+- Administrateur : **Back-office** pour valider les associations, gerer les
+  offres et dons, confirmer les retraits et moderer les avis.
+
 ## Socle commun deja present
 
-- template FreshCart
+- template AgriCulture, applique a l'ensemble des interfaces Front Office et Back Office
 - fond GettyImages-2228011090
 - connexion PDO
 - table utilisateur
@@ -78,6 +103,26 @@ C:\xampp\php\php.exe database\migrate_dynamic_content.php
 Cette migration cree egalement les tables `association` et `don` si elles
 manquent, ainsi que les tables de commentaires et reactions.
 
+Pour ajouter les positions GPS et les evaluations des donateurs sans effacer
+les donnees, executez egalement :
+
+```powershell
+cd C:\xampp\htdocs\agriloop-main
+C:\xampp\php\php.exe database\migrate_donor_map_and_ratings.php
+```
+
+Pour activer les photos d'associations sur une base existante, appliquez cette
+migration non destructive :
+
+```powershell
+cd C:\xampp\htdocs\agriloop
+C:\xampp\php\php.exe database\migrate_association_images.php
+```
+
+Les photos d'association acceptent les formats JPG, PNG et WEBP jusqu'a 5 Mo.
+Elles peuvent etre ajoutees ou remplacees depuis la creation ou la modification
+de l'association.
+
 4. Ouvrir l'accueil :
 
 ```text
@@ -95,6 +140,8 @@ Offres         http://localhost/agriloop-main/offres.php
 Gestion offres http://localhost/agriloop-main/views/backoffice/offres.php
 Moderation     http://localhost/agriloop-main/views/backoffice/signalements.php
 Tableau admin  http://localhost/agriloop-main/views/backoffice/dashboard.php
+Mes associations http://localhost/agriloop-main/views/backoffice/associations-acheteur.php
+Mes dons       http://localhost/agriloop-main/views/backoffice/dons-agriculteur.php
 ```
 
 ### Recuperation du mot de passe
@@ -163,6 +210,30 @@ etre supprimees lorsqu'aucun avis ne les reference; sinon, elles peuvent etre
 desactivees pour conserver l'historique. Un auteur peut modifier ou supprimer
 ses avis, commentaires et signalements encore en attente. L'administrateur peut
 gerer les avis et signalements depuis l'espace de moderation.
+
+### Scénario de démonstration Associations et Dons
+
+1. Connectez-vous comme acheteur et créez une association en renseignant son
+   produit recherché, son besoin et sa capacité mensuelle. La demande commence
+   en attente de validation.
+2. Connectez-vous comme administrateur, consultez la demande puis activez-la.
+   Vérifiez les informations de l'association et ses besoins.
+3. Connectez-vous comme agriculteur et proposez un don lié à cette association.
+   Le produit doit correspondre au besoin et la quantité ne peut pas dépasser
+   le besoin restant ni la capacité disponible. Consultez ensuite le don dans
+   votre historique et modifiez ou annulez-le tant qu'il est en attente.
+4. Depuis le Back Office, consultez le don avec les informations liées de
+   l'association et de l'agriculteur, puis confirmez-le. Après le retrait,
+   clôturez-le comme terminé.
+5. Comme acheteur propriétaire de l'association, consultez le don terminé et
+   notez l'agriculteur. L'annulation dans les espaces utilisateur conserve
+   l'historique métier; la suppression définitive est réservée à
+   l'administration.
+
+Les contrôles métier des associations et des dons sont vérifiés côté serveur
+dans les contrôleurs PHP; les contraintes HTML5 seules ne remplacent pas cette
+validation. Les jointures Association–Don–Utilisateur alimentent les listes et
+les historiques des deux espaces.
 
 ### Cycle de vie des dons
 

@@ -75,6 +75,11 @@ function eProfil(mixed $value): string
             <a href="../../index.php">Accueil</a>
             <a href="association.php">Associations</a>
             <a href="don.php">Dons</a>
+            <?php if (($user['role'] ?? '') === 'acheteur'): ?>
+                <a href="../backoffice/associations-acheteur.php">Mes associations</a>
+            <?php elseif (($user['role'] ?? '') === 'agriculteur'): ?>
+                <a href="../backoffice/dons-agriculteur.php">Mes dons</a>
+            <?php endif; ?>
             <a class="active" href="profil.php">Mon profil</a>
             <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
                 <a href="../backoffice/dashboard.php">Back-office</a>

@@ -40,6 +40,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $filters = $controller->normalizeFilters($_GET);
 $overview = $controller->farmerOverview($userId, $filters);
+$leaderboard = $controller->donorLeaderboard();
+$myRank = null;
+$myScore = null;
+foreach ($leaderboard as $rank => $donor) {
+    if ((int) $donor['donor_id'] === $userId) {
+        $myRank = $rank + 1;
+        $myScore = (float) $donor['score'];
+        break;
+    }
+}
+$leaderboard = array_slice($leaderboard, 0, 5);
 $donations = $overview['history'];
 $stats = $overview['stats'];
 $flash = $_SESSION['flash'] ?? null;
@@ -69,6 +80,7 @@ function eFarmerDashboard(mixed $value): string
             <a class="admin-nav-link" href="../frontoffice/don.php">Proposer un don</a>
             <p class="nav-title">Compte</p>
             <a class="admin-nav-link" href="../frontoffice/profil.php">Mon profil</a>
+            <a class="admin-nav-link" href="../../index.php">Retour au site</a>
             <a class="admin-nav-link" href="../frontoffice/logout.php">Deconnexion</a>
         </nav>
     </aside>
@@ -83,7 +95,7 @@ function eFarmerDashboard(mixed $value): string
                 <div class="alert <?= eFarmerDashboard($flash['type']) ?>" role="status"><?= eFarmerDashboard($flash['message']) ?></div>
             <?php endif; ?>
             <section class="admin-panel">
-                <div class="admin-panel-head">
+                <div class="admin-panel-head filter-panel-head">
                     <div><h2>Rechercher dans mon historique</h2><p class="subtitle">Filtrez vos dons par produit, association, statut ou date de retrait.</p></div>
                     <form class="filter-form" method="get">
                         <div class="filter-field">
@@ -94,7 +106,7 @@ function eFarmerDashboard(mixed $value): string
                             <label for="statut">Statut</label>
                             <select id="statut" name="statut">
                                 <option value="">Tous les statuts</option>
-                                <?php foreach (['en_attente' => 'En attente', 'confirme' => 'Confirmes', 'annule' => 'Annules', 'expire' => 'Expires'] as $value => $label): ?>
+                                <?php foreach (['en_attente' => 'En attente', 'confirme' => 'Confirmes', 'annule' => 'Annules', 'expire' => 'Expires', 'termine' => 'Retraits termines'] as $value => $label): ?>
                                     <option value="<?= eFarmerDashboard($value) ?>" <?= $filters['statut'] === $value ? 'selected' : '' ?>><?= eFarmerDashboard($label) ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -123,13 +135,41 @@ function eFarmerDashboard(mixed $value): string
                 </div>
             </section>
             <div class="stats-grid">
-                <article class="stat-card"><p>Repartitions</p><strong><?= (int) ($stats['total'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Quantite proposee</p><strong><?= number_format((float) ($stats['quantite_totale'] ?? 0), 1, ',', ' ') ?> kg</strong></article>
-                <article class="stat-card"><p>Dons confirmes</p><strong><?= (int) ($stats['confirmes'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Quantite confirmee</p><strong><?= number_format((float) ($stats['quantite_confirme'] ?? 0), 1, ',', ' ') ?> kg</strong></article>
-                <article class="stat-card"><p>En attente</p><strong><?= (int) ($stats['en_attente'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Annules / expires</p><strong><?= (int) ($stats['annules'] ?? 0) ?> / <?= (int) ($stats['expires'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><p>Dons proposes</p></div><strong><?= (int) ($stats['total'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--blue"><i class="bi bi-basket" aria-hidden="true"></i></span><p>Quantite proposee</p></div><strong><?= number_format((float) ($stats['quantite_totale'] ?? 0), 1, ',', ' ') ?> kg</strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><p>Dons confirmes</p></div><strong><?= (int) ($stats['confirmes'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--blue"><i class="bi bi-box2-heart" aria-hidden="true"></i></span><p>Quantite confirmee</p></div><strong><?= number_format((float) ($stats['quantite_confirme'] ?? 0), 1, ',', ' ') ?> kg</strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><p>En attente</p></div><strong><?= (int) ($stats['en_attente'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--rose"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></span><p>Annules / expires</p></div><strong><?= (int) ($stats['annules'] ?? 0) ?> / <?= (int) ($stats['expires'] ?? 0) ?></strong></article>
             </div>
+
+            <section class="admin-panel">
+                <div class="admin-panel-head">
+                    <div><h2>Classement des donateurs</h2><p class="subtitle">Score sur 100 : 60 % note moyenne apres retrait + 40 % quantite remise, comparee au meilleur donateur.</p></div>
+                    <?php if ($myRank !== null): ?><span class="status active">Votre rang : #<?= $myRank ?> · <?= number_format($myScore, 1, ',', ' ') ?>/100</span><?php endif; ?>
+                </div>
+                <div class="donor-ranking-grid">
+                    <?php if (!$leaderboard): ?>
+                        <article class="stat-card"><p>Votre score apparaitra apres un premier retrait termine.</p></article>
+                    <?php endif; ?>
+                    <?php foreach ($leaderboard as $rank => $donor): ?>
+                        <?php $score = (float) $donor['score']; ?>
+                        <article class="stat-card donor-score-card">
+                            <div class="donor-score-head">
+                                <span class="donor-rank-bubble <?= $rank === 0 ? 'is-top-rank' : '' ?>"><i class="bi bi-trophy-fill" aria-hidden="true"></i> #<?= $rank + 1 ?></span>
+                                <p><i class="bi bi-geo-alt" aria-hidden="true"></i> <?= eFarmerDashboard($donor['ville']) ?></p>
+                            </div>
+                            <strong><?= eFarmerDashboard($donor['prenom'] . ' ' . $donor['nom']) ?></strong>
+                            <div class="donor-score-metrics">
+                                <span class="score-highlight"><i class="bi bi-stars" aria-hidden="true"></i> <?= number_format($score, 1, ',', ' ') ?>/100</span>
+                                <span><i class="bi bi-star-fill" aria-hidden="true"></i> <?= number_format((float) $donor['average_rating'], 1, ',', ' ') ?>/5 · <?= (int) $donor['rating_count'] ?> avis</span>
+                                <span><i class="bi bi-box-seam" aria-hidden="true"></i> <?= number_format((float) $donor['completed_kg'], 1, ',', ' ') ?> kg · <?= (int) $donor['completed_count'] ?> retraits</span>
+                            </div>
+                            <div class="score-track" role="meter" aria-label="Score du donateur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= number_format($score, 1, '.', '') ?>"><span style="width: <?= min(100, max(0, $score)) ?>%"></span></div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </section>
 
             <section class="admin-panel">
                 <div class="admin-panel-head">

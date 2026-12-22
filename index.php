@@ -21,9 +21,10 @@ $currentUser = $_SESSION['user'] ?? null;
         <a class="brand" href="index.php"><span class="brand-mark"></span>AgriLoop</a>
         <nav class="main-nav" aria-label="Navigation principale">
             <a href="index.php" aria-current="page">Accueil</a>
+            <a href="views/frontoffice/association.php">Associations</a>
             <a href="offres.php">Offres</a>
             <a href="views/frontoffice/don.php">Dons</a>
-            <a href="#parcelles">Parcelles</a>
+            <a href="views/frontoffice/classement-eco.php">Classement</a>
             <a href="avis.php">Avis</a>
             <?php if ($currentUser): ?>
                 <a href="views/frontoffice/logout.php">Deconnexion (<?= htmlspecialchars($currentUser['role'], ENT_QUOTES, 'UTF-8') ?>)</a>
@@ -39,6 +40,12 @@ $currentUser = $_SESSION['user'] ?? null;
             <a class="active" href="index.php">Accueil</a>
             <a href="views/frontoffice/association.php">Associations</a>
             <a href="views/frontoffice/don.php">Dons</a>
+            <a href="views/frontoffice/classement-eco.php">Classement écologique</a>
+            <?php if (($currentUser['role'] ?? '') === 'acheteur'): ?>
+                <a href="views/backoffice/associations-acheteur.php">Mes associations</a>
+            <?php elseif (($currentUser['role'] ?? '') === 'agriculteur'): ?>
+                <a href="views/backoffice/dons-agriculteur.php">Mes dons</a>
+            <?php endif; ?>
             <a href="avis.php">Avis</a>
             <a href="signalement.php">Signaler un avis</a>
             <?php if ($currentUser): ?>
@@ -60,18 +67,46 @@ $currentUser = $_SESSION['user'] ?? null;
                 <p class="subtitle">Gestion des associations, des offres et des dons agricoles.</p>
             </div>
         </div>
-        <section class="grid-layout">
-            <article class="card form-card">
-                <div class="card-heading"><span class="card-icon">A</span><div><p class="eyebrow">Partenaires</p><h2>Associations</h2></div></div>
-                <p>Créez, consultez, modifiez et supprimez les associations partenaires.</p>
-                <a class="button" href="views/frontoffice/association.php">Ouvrir le module</a>
+        <section class="grid-layout home-modules" aria-label="Découvrir les modules AgriLoop">
+            <article class="card form-card home-module-card">
+                <div class="card-heading"><span class="card-icon"><i class="bi bi-people" aria-hidden="true"></i></span><div><p class="eyebrow">Partenaires</p><h2>Associations</h2></div></div>
+                <p>Découvrez les partenaires et suivez les besoins en produits agricoles.</p>
+                <a class="button" href="views/frontoffice/association.php">Découvrir les associations</a>
             </article>
-            <article class="card form-card">
-                <div class="card-heading"><span class="card-icon">D</span><div><p class="eyebrow">Solidarité</p><h2>Dons</h2></div></div>
-                <p>Proposez un don lié à une association et à une offre.</p>
-                <a class="button" href="views/frontoffice/don.php">Ouvrir le module</a>
+            <article class="card form-card home-module-card">
+                <div class="card-heading"><span class="card-icon"><i class="bi bi-box2-heart" aria-hidden="true"></i></span><div><p class="eyebrow">Solidarité</p><h2>Dons</h2></div></div>
+                <p>Proposez un produit demandé et suivez son retrait jusqu'à sa remise.</p>
+                <a class="button" href="views/frontoffice/don.php">Proposer un don</a>
+            </article>
+            <article class="card form-card home-module-card">
+                <div class="card-heading"><span class="card-icon"><i class="bi bi-basket" aria-hidden="true"></i></span><div><p class="eyebrow">Marché local</p><h2>Offres</h2></div></div>
+                <p>Consultez les offres agricoles disponibles sur la plateforme.</p>
+                <a class="button" href="offres.php">Parcourir les offres</a>
+            </article>
+            <article class="card form-card home-module-card">
+                <div class="card-heading"><span class="card-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span><div><p class="eyebrow">Communauté</p><h2>Avis</h2></div></div>
+                <p>Partagez votre expérience et consultez les retours de la communauté.</p>
+                <a class="button" href="avis.php">Lire les avis</a>
+            </article>
+            <article class="card form-card home-module-card">
+                <div class="card-heading"><span class="card-icon"><i class="bi bi-recycle" aria-hidden="true"></i></span><div><p class="eyebrow">Impact</p><h2>Classement écologique</h2></div></div>
+                <p>Suivez les contributions solidaires des agriculteurs du réseau.</p>
+                <a class="button" href="views/frontoffice/classement-eco.php">Voir le classement</a>
             </article>
         </section>
+        <?php if ($currentUser && ($currentUser['role'] ?? '') === 'acheteur'): ?>
+            <article class="card form-card" style="margin-top:20px;">
+                <div class="card-heading"><span class="card-icon">↗</span><div><p class="eyebrow">Espace acheteur</p><h2>Suivre mes associations</h2></div></div>
+                <p>Consultez les demandes, les besoins, les capacites et le statut de validation de vos associations.</p>
+                <a class="button" href="views/backoffice/associations-acheteur.php">Ouvrir mon espace associations</a>
+            </article>
+        <?php elseif ($currentUser && ($currentUser['role'] ?? '') === 'agriculteur'): ?>
+            <article class="card form-card" style="margin-top:20px;">
+                <div class="card-heading"><span class="card-icon">↗</span><div><p class="eyebrow">Espace agriculteur</p><h2>Suivre mes dons</h2></div></div>
+                <p>Retrouvez l'historique de vos propositions, leur statut et les dates de retrait et de consommation.</p>
+                <a class="button" href="views/backoffice/dons-agriculteur.php">Ouvrir mon espace dons</a>
+            </article>
+        <?php endif; ?>
         </main>
     </div>
 </div>

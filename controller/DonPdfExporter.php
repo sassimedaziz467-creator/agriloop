@@ -13,6 +13,7 @@ final class DonPdfExporter
             'confirme' => 'Confirme',
             'annule' => 'Annule',
             'expire' => 'Expire',
+            'termine' => 'Retrait termine',
         ];
         $lines = [
             'AGRILOOP - RAPPORT HISTORIQUE DES DONS',
@@ -26,7 +27,10 @@ final class DonPdfExporter
                 . (int) ($stats['confirmes'] ?? 0) . ' confirmes, '
                 . (int) ($stats['en_attente'] ?? 0) . ' en attente, '
                 . (int) ($stats['annules'] ?? 0) . ' annules, '
-                . (int) ($stats['expires'] ?? 0) . ' expires.',
+                . (int) ($stats['expires'] ?? 0) . ' expires, '
+                . (int) ($stats['termines'] ?? 0) . ' retraits termines, '
+                . number_format((float) ($stats['quantite_terminee'] ?? 0), 1, ',', ' ')
+                . ' kg remis.',
             '',
             $this->row(['ID', 'Retrait', 'Consommation', 'Produit', 'Association', 'Agriculteur', 'Quantite', 'Statut']),
             str_repeat('-', 111),

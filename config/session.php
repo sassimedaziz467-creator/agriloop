@@ -14,6 +14,13 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
+function activeSessionUser(): ?array
+{
+    $user = $_SESSION['user'] ?? null;
+
+    return is_array($user) ? $user : null;
+}
+
 $sessionLifetime = 1800;
 if (isset($_SESSION['last_activity'])
     && (time() - (int) $_SESSION['last_activity']) > $sessionLifetime) {
@@ -26,4 +33,4 @@ $_SESSION['last_activity'] = time();
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:");
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://unpkg.com; script-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://unpkg.com https://*.tile.openstreetmap.org");

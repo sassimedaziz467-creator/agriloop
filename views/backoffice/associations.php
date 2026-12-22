@@ -44,7 +44,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: associations.php');
         exit;
     } elseif ($action === 'update') {
-        $result = $controller->update((int) ($_POST['id'] ?? 0), $_POST);
+        $result = $controller->update(
+            (int) ($_POST['id'] ?? 0),
+            $_POST,
+            $_FILES['image'] ?? null,
+            isset($_POST['remove_image'])
+        );
         if ($result['success']) {
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Association modifiee.'];
             header('Location: associations.php');
@@ -94,7 +99,7 @@ function eAdminAssociation(mixed $value): string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Gestion des associations | AgriLoop</title>
     <link rel="stylesheet" href="../frontoffice/styles.css">
-    <link rel="stylesheet" href="../frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="../frontoffice/freshcart-template.css?v=20261222-4">
 </head>
 <body>
 <div class="admin-layout">
@@ -104,6 +109,8 @@ function eAdminAssociation(mixed $value): string
             <p class="nav-title">Tableau de bord</p>
             <a class="admin-nav-link" href="dashboard.php">Vue generale</a>
             <a class="admin-nav-link" href="utilisateurs.php">Utilisateurs</a>
+            <a class="admin-nav-link" href="offres.php">Offres et produits</a>
+            <a class="admin-nav-link" href="signalements.php">Avis et signalements</a>
             <p class="nav-title">Gestion</p>
             <a class="admin-nav-link active" href="associations.php">Associations <span><?= count($associations) ?></span></a>
             <a class="admin-nav-link" href="dons.php">Dons</a>
@@ -127,7 +134,7 @@ function eAdminAssociation(mixed $value): string
             <?php if ($editing): ?>
                 <article class="card" style="padding:20px;margin-bottom:20px;">
                     <div class="card-heading"><span class="card-icon">M</span><div><p class="eyebrow">Modification administrateur</p><h2><?= eAdminAssociation($editing['nom']) ?></h2></div></div>
-                    <form class="form-grid" method="post" novalidate>
+                    <form class="form-grid" method="post" enctype="multipart/form-data" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= eAdminAssociation($_SESSION['csrf_token']) ?>">
                         <input type="hidden" name="action" value="update">
                         <input type="hidden" name="id" value="<?= (int) $editing['id'] ?>">
@@ -137,6 +144,36 @@ function eAdminAssociation(mixed $value): string
                                 <input id="<?= eAdminAssociation($field) ?>" name="<?= eAdminAssociation($field) ?>" value="<?= eAdminAssociation($old[$field]) ?>" required>
                             </div>
                         <?php endforeach; ?>
+                        <?php
+                            $editingImage = (string) ($editing['image_path'] ?? '');
+                            $editingImageValid = ImageStorage::isValidFilename($editingImage);
+                        ?>
+                        <div class="field field-full">
+                            <label for="association-image">Photo de l'association</label>
+                            <?php if ($editingImageValid): ?>
+                                <img class="association-form-photo" src="../../uploads/associations/<?= rawurlencode($editingImage) ?>" alt="Photo actuelle de l'association">
+                                <label class="checkbox-field"><input type="checkbox" name="remove_image" value="1"> Supprimer la photo actuelle</label>
+                            <?php endif; ?>
+                            <input id="association-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+                            <small class="subtitle">JPG, PNG ou WEBP · 5 Mo maximum.</small>
+                            <?php if (isset($errors['image'])): ?><small class="field-error"><?= eAdminAssociation($errors['image']) ?></small><?php endif; ?>
+                        </div>
+                        <div class="field">
+                            <label for="produit_demande">Produit recherche</label>
+                            <input id="produit_demande" name="produit_demande" maxlength="100" value="<?= eAdminAssociation($editing['produit_demande'] ?? '') ?>">
+                        </div>
+                        <div class="field">
+                            <label for="quantite_demandee_kg">Besoin (kg)</label>
+                            <input id="quantite_demandee_kg" name="quantite_demandee_kg" type="number" min="0" max="1000000" step="0.1" value="<?= eAdminAssociation($editing['quantite_demandee_kg'] ?? 0) ?>">
+                        </div>
+                        <div class="field">
+                            <label for="capacite_kg">Capacite mensuelle (kg)</label>
+                            <input id="capacite_kg" name="capacite_kg" type="number" min="0" max="1000000" step="0.1" value="<?= eAdminAssociation($editing['capacite_kg'] ?? 0) ?>">
+                        </div>
+                        <div class="field">
+                            <label for="objectif_mensuel_kg">Objectif mensuel (kg)</label>
+                            <input id="objectif_mensuel_kg" name="objectif_mensuel_kg" type="number" min="0" max="1000000" step="0.1" value="<?= eAdminAssociation($editing['objectif_mensuel_kg'] ?? 0) ?>">
+                        </div>
                         <div class="field">
                             <label for="statut">Statut</label>
                             <select id="statut" name="statut">
@@ -166,7 +203,13 @@ function eAdminAssociation(mixed $value): string
                         <?php endif; ?>
                         <?php foreach ($associations as $association): ?>
                             <tr>
-                                <td><strong><?= eAdminAssociation($association['nom']) ?></strong><small><?= eAdminAssociation($association['email']) ?></small></td>
+                                <td>
+                                    <?php $imageFilename = (string) ($association['image_path'] ?? ''); ?>
+                                    <?php if (ImageStorage::isValidFilename($imageFilename)): ?>
+                                        <img class="association-table-photo" src="../../uploads/associations/<?= rawurlencode($imageFilename) ?>" alt="">
+                                    <?php endif; ?>
+                                    <strong><?= eAdminAssociation($association['nom']) ?></strong><small><?= eAdminAssociation($association['email']) ?></small>
+                                </td>
                                 <td><?= eAdminAssociation($association['domaine']) ?></td>
                                 <td><?= eAdminAssociation($association['ville']) ?></td>
                                 <td><?= eAdminAssociation($association['responsable']) ?></td>

@@ -33,6 +33,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($result['user']['role'] === 'administrateur') {
                 header('Location: ../backoffice/dashboard.php');
+            } elseif ($result['user']['role'] === 'acheteur') {
+                header('Location: ../backoffice/associations-acheteur.php');
+            } elseif ($result['user']['role'] === 'agriculteur') {
+                header('Location: ../backoffice/dons-agriculteur.php');
             } else {
                 header('Location: ../../index.php');
             }

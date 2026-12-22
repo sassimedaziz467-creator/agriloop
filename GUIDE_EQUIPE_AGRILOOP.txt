@@ -16,8 +16,8 @@ Chaque membre cree sa propre branche depuis main.
 2. SOCL COMMUN DEJA IMPLEMENTE
 
 Yassine Amri a prepare le socle commun suivant :
-- template FreshCart ;
-- fond GettyImages-2228011090 ;
+- template AgriCulture partage entre les interfaces Front Office et Back Office ;
+- styles, images et dependances locales du template AgriCulture ;
 - connexion PDO ;
 - table utilisateur ;
 - inscription ;

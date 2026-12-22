@@ -100,6 +100,8 @@ function eBack(mixed $value): string
             <p class="nav-title">Vue generale</p>
             <a class="admin-nav-link" href="dashboard.php">⌂ Tableau de bord</a>
             <a class="admin-nav-link" href="utilisateurs.php">♙ Utilisateurs</a>
+            <a class="admin-nav-link" href="offres.php">Offres et produits</a>
+            <a class="admin-nav-link" href="signalements.php">Avis et signalements</a>
             <p class="nav-title">Gestion</p>
             <a class="admin-nav-link" href="associations.php">♧ Associations <span><?= count($associations) ?></span></a>
             <a class="admin-nav-link active" href="dons.php" aria-current="page">♡ Dons <span><?= (int) ($stats['total'] ?? 0) ?></span></a>
@@ -139,8 +141,16 @@ function eBack(mixed $value): string
                             <input id="quantite" name="quantite" type="number" min="0.1" max="1000000" step="0.1" value="<?= eBack($editing['quantite']) ?>" required>
                         </div>
                         <div class="field">
+                            <label for="produit">Produit</label>
+                            <input id="produit" name="produit" maxlength="100" minlength="2" value="<?= eBack($editing['produit'] ?? '') ?>" required>
+                        </div>
+                        <div class="field">
                             <label for="date_retrait">Date de retrait</label>
                             <input id="date_retrait" name="date_retrait" type="date" min="<?= eBack(date('Y-m-d')) ?>" value="<?= eBack($editing['date_retrait']) ?>" required>
+                        </div>
+                        <div class="field">
+                            <label for="date_consommation">Date limite de consommation</label>
+                            <input id="date_consommation" name="date_consommation" type="date" min="<?= eBack($editing['date_retrait']) ?>" value="<?= eBack($editing['date_consommation'] ?? '') ?>" required>
                         </div>
                         <div class="field field-full">
                             <label for="remarque">Remarque</label>

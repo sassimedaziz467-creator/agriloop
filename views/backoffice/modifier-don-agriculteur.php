@@ -40,6 +40,8 @@ $old = [
     'date_retrait' => (string) $donation['date_retrait'],
     'date_consommation' => (string) ($donation['date_consommation'] ?? ''),
     'remarque' => (string) ($donation['remarque'] ?? ''),
+    'latitude' => (string) ($donation['latitude'] ?? ''),
+    'longitude' => (string) ($donation['longitude'] ?? ''),
 ];
 
 if (empty($_SESSION['csrf_token'])) {
@@ -82,15 +84,26 @@ function eEditFarmerDonation(mixed $value): string
     <link rel="stylesheet" href="../frontoffice/freshcart-template.css">
 </head>
 <body>
-<div class="page">
-    <main class="content" style="max-width:900px;margin:40px auto;">
-        <div class="page-heading">
-            <div>
-                <p class="eyebrow">Espace agriculteur</p>
-                <h1>Modifier mon don</h1>
-                <p class="subtitle">Un don modifie reste en attente. Seul un administrateur peut le confirmer ou le supprimer.</p>
-            </div>
-        </div>
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <a class="brand" href="dons-agriculteur.php"><span class="brand-mark"></span><span>AgriLoop<small>Espace agriculteur</small></span></a>
+        <nav aria-label="Navigation agriculteur">
+            <p class="nav-title">Mes activites</p>
+            <a class="admin-nav-link active" href="dons-agriculteur.php">Mes dons</a>
+            <a class="admin-nav-link" href="../frontoffice/don.php">Proposer un don</a>
+            <p class="nav-title">Compte</p>
+            <a class="admin-nav-link" href="../frontoffice/profil.php">Mon profil</a>
+            <a class="admin-nav-link" href="../../index.php">Retour au site</a>
+            <a class="admin-nav-link" href="../frontoffice/logout.php">Deconnexion</a>
+        </nav>
+    </aside>
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <div><p class="eyebrow">Espace agriculteur</p><h1>Modifier mon don</h1></div>
+            <a class="button secondary" href="dons-agriculteur.php">Retour a mes dons</a>
+        </header>
+        <section class="admin-content">
+        <p class="subtitle">Un don modifie reste en attente. Seul un administrateur peut le confirmer ou le supprimer.</p>
         <article class="card" style="padding:24px;">
             <?php foreach ($errors as $error): ?>
                 <p class="field-error" role="alert"><?= eEditFarmerDonation($error) ?></p>
@@ -98,6 +111,8 @@ function eEditFarmerDonation(mixed $value): string
             <form class="form-grid" method="post">
                 <input type="hidden" name="csrf_token" value="<?= eEditFarmerDonation($_SESSION['csrf_token']) ?>">
                 <input type="hidden" name="id" value="<?= (int) $id ?>">
+                <input type="hidden" id="don-latitude" name="latitude" value="<?= eEditFarmerDonation($old['latitude']) ?>">
+                <input type="hidden" id="don-longitude" name="longitude" value="<?= eEditFarmerDonation($old['longitude']) ?>">
                 <div class="field field-full">
                     <label for="id_association">Association destinataire *</label>
                     <select id="id_association" name="id_association" required>
@@ -147,15 +162,25 @@ function eEditFarmerDonation(mixed $value): string
                     <label for="remarque">Remarque</label>
                     <textarea id="remarque" name="remarque" maxlength="1000" rows="4"><?= eEditFarmerDonation($old['remarque']) ?></textarea>
                 </div>
+                <div class="field field-full location-picker">
+                    <label>Position GPS du don (facultatif)</label>
+                    <button class="button secondary" type="button" data-location-button>Mettre a jour ma position GPS</button>
+                    <p class="subtitle" data-location-status aria-live="polite">
+                        <?= $old['latitude'] !== '' && $old['longitude'] !== '' ? 'Position GPS enregistree.' : 'Aucune position GPS enregistree.' ?>
+                    </p>
+                    <?php if (isset($errors['location'])): ?><small class="field-error"><?= eEditFarmerDonation($errors['location']) ?></small><?php endif; ?>
+                </div>
                 <div class="form-actions field-full">
                     <a class="button neutral" href="dons-agriculteur.php">Annuler</a>
                     <button class="button" type="submit">Enregistrer les modifications</button>
                 </div>
             </form>
         </article>
+        </section>
     </main>
 </div>
 <script type="application/json" id="produits-par-association"><?= json_encode($productsByAssociation, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
 <script src="../assets/donation-association.js?v=<?= filemtime(__DIR__ . '/../assets/donation-association.js') ?>"></script>
+<script src="../assets/location-picker.js"></script>
 </body>
 </html>
