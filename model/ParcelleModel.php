@@ -7,7 +7,8 @@ final class ParcelleModel
     public function all(): array
     {
         $statement = agriloop_db()->prepare(
-            'SELECT id, nom, culture, superficie_ha, localisation, mode_irrigation
+            'SELECT id, nom, culture, superficie_ha, localisation, mode_irrigation,
+                    budget_eau_m3_ha_mois
              FROM parcelles ORDER BY id DESC'
         );
         $statement->execute();
@@ -19,7 +20,8 @@ final class ParcelleModel
     {
         // Recherche une parcelle par son identifiant.
         $statement = agriloop_db()->prepare(
-            'SELECT id, nom, culture, superficie_ha, localisation, mode_irrigation
+            'SELECT id, nom, culture, superficie_ha, localisation, mode_irrigation,
+                    budget_eau_m3_ha_mois, limites_geojson
              FROM parcelles WHERE id = :id LIMIT 1'
         );
         $statement->execute(['id' => $id]);
@@ -32,8 +34,13 @@ final class ParcelleModel
     {
         if ($id === null) {
             $statement = agriloop_db()->prepare(
-                'INSERT INTO parcelles (nom, culture, superficie_ha, localisation, mode_irrigation)
-                 VALUES (:nom, :culture, :superficie_ha, :localisation, :mode_irrigation)'
+                'INSERT INTO parcelles (
+                    nom, culture, superficie_ha, localisation, mode_irrigation,
+                    budget_eau_m3_ha_mois, limites_geojson
+                 ) VALUES (
+                    :nom, :culture, :superficie_ha, :localisation, :mode_irrigation,
+                    :budget_eau_m3_ha_mois, :limites_geojson
+                 )'
             );
             $statement->execute($data);
             return;
@@ -43,7 +50,9 @@ final class ParcelleModel
         $statement = agriloop_db()->prepare(
             'UPDATE parcelles
              SET nom = :nom, culture = :culture, superficie_ha = :superficie_ha,
-                 localisation = :localisation, mode_irrigation = :mode_irrigation
+                 localisation = :localisation, mode_irrigation = :mode_irrigation,
+                 budget_eau_m3_ha_mois = :budget_eau_m3_ha_mois,
+                 limites_geojson = :limites_geojson
              WHERE id = :id'
         );
         $statement->execute($data);

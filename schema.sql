@@ -7,9 +7,14 @@ CREATE TABLE IF NOT EXISTS parcelles (
     superficie_ha DECIMAL(12,2) NOT NULL,
     localisation VARCHAR(180) NOT NULL,
     mode_irrigation VARCHAR(32) NOT NULL,
+    budget_eau_m3_ha_mois DECIMAL(12,2) NULL,
+    limites_geojson LONGTEXT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    CONSTRAINT chk_parcelles_superficie CHECK (superficie_ha > 0)
+    CONSTRAINT chk_parcelles_superficie CHECK (superficie_ha > 0),
+    CONSTRAINT chk_parcelles_budget_eau CHECK (
+        budget_eau_m3_ha_mois IS NULL OR budget_eau_m3_ha_mois > 0
+    )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS consommations_eau (

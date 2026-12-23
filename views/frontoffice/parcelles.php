@@ -23,21 +23,29 @@ $cultureCount = count(array_unique(array_column($parcelles, 'culture')));
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= agriloop_escape($title) ?> | Agriloop</title>
-  <link rel="stylesheet" href="/agriloop/views/frontoffice/template.css?v=20261205c">
+  <link rel="stylesheet" href="/agriloop/views/frontoffice/template.css?v=20261222g">
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="/agriloop/index.php?route=parcelles" aria-label="Agriloop, accueil">
-        <img class="brand-mark" src="/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261205b" alt=""><span>AgriLoop</span>
+    <header class="portal-header">
+      <a class="brand" href="/agriloop/index.php?route=parcelles" aria-label="AgriLoop, accueil">
+        <img class="brand-mark" src="/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261222d" alt=""><span>AgriLoop</span>
       </a>
+      <nav class="portal-nav" aria-label="Navigation du projet">
+        <a href="/agriloop/index.php?route=parcelles" aria-current="page">Mes parcelles</a>
+        <a href="/agriloop/index.php?route=parcelle.create">Ajouter une parcelle</a>
+        <a href="/agriloop/index.php?route=consommations">Consommation d’eau</a>
+      </nav>
+    </header>
+    <aside class="sidebar">
+      <p class="sidebar-label">ESPACE AGRICOLE</p>
       <nav class="main-nav" aria-label="Navigation principale">
         <a href="/agriloop/index.php?route=parcelles" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span>Mes parcelles</a>
         <a href="/agriloop/index.php?route=parcelle.create"><span class="nav-icon" aria-hidden="true">＋</span>Ajouter une parcelle</a>
         <a href="/agriloop/index.php?route=consommations"><span class="nav-icon" aria-hidden="true">◒</span>Consommation d’eau</a>
       </nav>
-      <figure class="sidebar-illustration">
-        <img src="/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="Un agriculteur au milieu des cultures">
+      <figure class="sidebar-illustration" aria-hidden="true">
+        <img src="/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="">
       </figure>
       <div class="sidebar-footer">Agriculture durable</div>
     </aside>

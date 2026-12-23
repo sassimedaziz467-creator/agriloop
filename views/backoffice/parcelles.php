@@ -10,21 +10,29 @@ if (!defined('APP_BOOTSTRAPPED')) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AgriLoop — Parcelles</title>
-  <link rel="stylesheet" href="/agriloop/views/backoffice/backoffice.css?v=20261205c">
+  <link rel="stylesheet" href="/agriloop/views/backoffice/backoffice.css?v=20261222g">
 </head>
 <body>
   <div class="bo-shell">
-    <aside class="bo-sidebar">
-      <a class="bo-brand" href="/agriloop/index.php?route=backoffice.parcelles">
-        <img class="bo-brand-mark" src="/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261205b" alt=""><span>AgriLoop</span>
+    <header class="bo-portal-header">
+      <a class="bo-brand" href="/agriloop/index.php?route=backoffice.parcelles" aria-label="AgriLoop, parcelles">
+        <img class="bo-brand-mark" src="/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261222d" alt=""><span>AgriLoop</span>
       </a>
+      <nav class="bo-portal-nav" aria-label="Navigation du projet">
+        <a href="/agriloop/index.php?route=backoffice.parcelles" aria-current="page">Parcelles</a>
+        <a href="/agriloop/index.php?route=backoffice.parcelle.create">Nouvelle parcelle</a>
+        <a href="/agriloop/index.php?route=backoffice.consommations">Consommations d’eau</a>
+      </nav>
+    </header>
+    <aside class="bo-sidebar">
+      <p class="bo-sidebar-label">ESPACE DE GESTION</p>
       <nav class="bo-nav" aria-label="Navigation de gestion">
         <a href="/agriloop/index.php?route=backoffice.parcelles" aria-current="page">▦ Parcelles</a>
         <a href="/agriloop/index.php?route=backoffice.parcelle.create">＋ Nouvelle parcelle</a>
         <a href="/agriloop/index.php?route=backoffice.consommations">◒ Consommations d’eau</a>
       </nav>
-      <figure class="bo-sidebar-illustration">
-        <img src="/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="Un agriculteur au milieu des cultures">
+      <figure class="bo-sidebar-illustration" aria-hidden="true">
+        <img src="/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="">
       </figure>
     </aside>
     <main class="bo-main">

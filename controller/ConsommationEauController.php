@@ -93,9 +93,94 @@ final class ConsommationEauController
     ): void {
         // Prépare les options, les lignes du tableau et les valeurs du formulaire.
         $consommations = $model->all();
+        $waterReport = $model->monthlyWaterReport();
+        $waterParcels = [];
+        foreach ($waterReport['parcels'] as $waterParcel) {
+            $waterParcels[(int) $waterParcel['id']] = $waterParcel;
+        }
         $options = '';
         foreach ($parcelles as $parcelle) {
-            $options .= '<option value="' . agriloop_escape($this->parcelReference($parcelle)) . '"></option>';
+            $parcelId = (int) $parcelle['id'];
+            $waterParcel = $waterParcels[$parcelId];
+            $monthlyBudget = $waterParcel['monthly_budget'] === null
+                ? ''
+                : number_format((float) $waterParcel['monthly_budget'], 2, '.', '');
+            $options .= '<option value="' . agriloop_escape($this->parcelReference($parcelle))
+                . '" data-parcel-name="' . agriloop_escape($parcelle['nom'])
+                . '" data-monthly-budget="' . agriloop_escape($monthlyBudget)
+                . '" data-month-volume="' . agriloop_escape(number_format(
+                    (float) $waterParcel['month_volume'],
+                    2,
+                    '.',
+                    ''
+                ))
+                . '" data-period-day="' . $waterReport['current_day']
+                . '" data-period-days="' . $waterReport['days_in_current_month']
+                . '"></option>';
+        }
+
+        $waterRows = '';
+        foreach ($waterReport['parcels'] as $parcel) {
+            if ($parcel['monthly_budget'] === null) {
+                $budgetText = 'Non défini';
+                $statusClass = 'water-status--neutral';
+                $budgetStatusText = 'Définissez un objectif';
+            } else {
+                $budgetText = number_format($parcel['monthly_budget'], 2, ',', "\u{202F}")
+                    . ' m³/mois (' . number_format(
+                        (float) $parcel['budget_eau_m3_ha_mois'],
+                        2,
+                        ',',
+                        "\u{202F}"
+                    ) . ' m³/ha)';
+                $statusClass = $parcel['is_over_budget']
+                    ? 'water-status--alert'
+                    : 'water-status--within';
+                $budgetStatusText = $parcel['is_over_budget']
+                    ? 'Dépassement'
+                    : 'Dans l’objectif';
+                $budgetStatusText .= ' (' . number_format(
+                    $parcel['budget_usage_percent'],
+                    1,
+                    ',',
+                    "\u{202F}"
+                ) . ' %)';
+            }
+
+            $changePercent = $parcel['change_percent'];
+            if ($changePercent === null) {
+                $changeStatusClass = 'water-status--neutral';
+                $changeStatusText = (float) $parcel['month_volume'] > 0
+                    ? 'Première période'
+                    : 'Aucune consommation';
+            } elseif ($parcel['is_alert']) {
+                $changeStatusClass = 'water-status--alert';
+                $changeStatusText = 'Hausse à surveiller';
+            } elseif ($changePercent > 5) {
+                $changeStatusClass = 'water-status--increase';
+                $changeStatusText = 'En hausse';
+            } elseif ($changePercent < -5) {
+                $changeStatusClass = 'water-status--decrease';
+                $changeStatusText = 'En baisse';
+            } else {
+                $changeStatusClass = 'water-status--neutral';
+                $changeStatusText = 'Stable';
+            }
+
+            if ($changePercent !== null) {
+                $changeStatusText .= ' (' . ($changePercent > 0 ? '+' : '')
+                    . number_format($changePercent, 1, ',', "\u{202F}") . ' %)';
+            }
+
+            $waterRows .= '<tr><td>' . agriloop_escape($parcel['nom']) . '</td><td>'
+                . agriloop_escape(number_format($parcel['month_volume'], 2, ',', "\u{202F}"))
+                . '</td><td>'
+                . agriloop_escape(number_format($parcel['month_per_ha'], 2, ',', "\u{202F}"))
+                . '</td><td>' . agriloop_escape($budgetText)
+                . '</td><td><span class="water-status ' . $statusClass . '">'
+                . agriloop_escape($budgetStatusText)
+                . '</span></td><td><span class="water-status ' . $changeStatusClass . '">'
+                . agriloop_escape($changeStatusText) . '</span></td></tr>';
         }
 
         $rows = '';
@@ -149,6 +234,20 @@ final class ConsommationEauController
             '<!--{{EMPTY_CONSUMMATIONS}}--><tr><td colspan="5">Aucune consommation enregistrée.</td></tr>'
                 => $rows === '' ? '<tr><td colspan="5">Aucune consommation enregistrée.</td></tr>' : '',
             '<!--{{EMPTY_CONSUMMATIONS}}-->' => $rows === '' ? '<tr><td colspan="5">Aucune consommation enregistrée.</td></tr>' : '',
+            '{{CURRENT_MONTH}}' => agriloop_escape($waterReport['current_month']->format('m/Y')),
+            '{{PREVIOUS_MONTH}}' => agriloop_escape($waterReport['previous_month']->format('m/Y')),
+            '{{MONTH_TOTAL}}' => agriloop_escape(number_format(
+                $waterReport['current_total'],
+                2,
+                ',',
+                "\u{202F}"
+            )),
+            '{{ALERT_COUNT}}' => (string) $waterReport['alert_count'],
+            '{{BUDGET_ALERT_COUNT}}' => (string) $waterReport['budget_alert_count'],
+            '<!--{{WATER_SUMMARY_ROWS}}-->' => $waterRows,
+            '<!--{{WATER_SUMMARY_EMPTY}}-->' => $waterReport['parcels'] === []
+                ? '<tr><td colspan="6">Ajoutez une parcelle pour démarrer le suivi hydrique.</td></tr>'
+                : '',
             '<!--{{FLASH_MESSAGE}}-->' => $this->flashMarkup(agriloop_take_flash()),
         ]);
     }

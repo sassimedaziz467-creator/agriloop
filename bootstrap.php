@@ -34,7 +34,17 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Cache-Control: no-store, private');
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'");
+$mapRoutes = [
+    'parcelle.create',
+    'parcelle.edit',
+    'backoffice.parcelle.create',
+    'backoffice.parcelle.edit',
+];
+$requestedRoute = $_GET['route'] ?? '';
+$mapPolicy = is_string($requestedRoute) && in_array($requestedRoute, $mapRoutes, true)
+    ? "script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com 'unsafe-inline'; img-src 'self' data: https://unpkg.com https://*.tile.openstreetmap.org; connect-src 'self' https://nominatim.openstreetmap.org;"
+    : "script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self';";
+header("Content-Security-Policy: default-src 'self'; {$mapPolicy} form-action 'self'; base-uri 'self'; frame-ancestors 'none'");
 
 function agriloop_escape(mixed $value): string
 {
@@ -78,17 +88,22 @@ function agriloop_render_html(string $view, array $replacements, int $status = 2
     $assetBase = $scriptDirectory === '/' ? '' : rtrim($scriptDirectory, '/');
     $html = preg_replace(
         '/href="template\.css(?:\?[^"]*)?"/',
-        'href="' . $assetBase . '/views/frontoffice/template.css?v=20261205c"',
+        'href="' . $assetBase . '/views/frontoffice/template.css?v=20261222g"',
         $html
     ) ?? $html;
     $html = preg_replace(
         '/href="backoffice\.css(?:\?[^"]*)?"/',
-        'href="' . $assetBase . '/views/backoffice/backoffice.css?v=20261205c"',
+        'href="' . $assetBase . '/views/backoffice/backoffice.css?v=20261222g"',
         $html
     ) ?? $html;
     $html = preg_replace(
         '/<script src="\.\.\/form-validation\.js(?:\?[^"]*)?"><\/script>/',
-        '<script src="' . $assetBase . '/views/form-validation.js?v=20261202"></script>',
+        '<script src="' . $assetBase . '/views/form-validation.js?v=20261222g"></script>',
+        $html
+    ) ?? $html;
+    $html = preg_replace(
+        '/<script src="\.\.\/parcel-map\.js(?:\?[^"]*)?"><\/script>/',
+        '<script src="' . $assetBase . '/views/parcel-map.js?v=20261222c"></script>',
         $html
     ) ?? $html;
     $html = strtr($html, [

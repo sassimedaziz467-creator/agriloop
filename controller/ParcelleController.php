@@ -71,6 +71,8 @@ final class ParcelleController
             'superficie_ha' => $parcelle['superficie_ha'],
             'localisation' => $parcelle['localisation'],
             'mode_irrigation' => $parcelle['mode_irrigation'],
+            'budget_eau_m3_ha_mois' => $parcelle['budget_eau_m3_ha_mois'] ?? '',
+            'limites_geojson' => $parcelle['limites_geojson'] ?? '',
         ];
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             agriloop_require_post();
@@ -127,11 +129,15 @@ final class ParcelleController
             '{{SUPERFICIE}}' => agriloop_escape($values['superficie_ha']),
             '{{LOCALISATION}}' => agriloop_escape($values['localisation']),
             '{{IRRIGATION}}' => agriloop_escape($values['mode_irrigation']),
+            '{{WATER_BUDGET}}' => agriloop_escape($values['budget_eau_m3_ha_mois']),
+            '{{BOUNDARY}}' => agriloop_escape($values['limites_geojson']),
             '<!--{{NOM_ERROR}}-->' => $this->errorMarkup($errors, 'nom'),
             '<!--{{CULTURE_ERROR}}-->' => $this->errorMarkup($errors, 'culture'),
             '<!--{{SUPERFICIE_ERROR}}-->' => $this->errorMarkup($errors, 'superficie_ha'),
             '<!--{{LOCALISATION_ERROR}}-->' => $this->errorMarkup($errors, 'localisation'),
             '<!--{{IRRIGATION_ERROR}}-->' => $this->errorMarkup($errors, 'mode_irrigation'),
+            '<!--{{WATER_BUDGET_ERROR}}-->' => $this->errorMarkup($errors, 'budget_eau_m3_ha_mois'),
+            '<!--{{BOUNDARY_ERROR}}-->' => $this->errorMarkup($errors, 'limites_geojson'),
         ]);
     }
 
@@ -166,6 +172,10 @@ final class ParcelleController
         $irrigation = in_array($values['mode_irrigation'], self::IRRIGATIONS, true)
             ? $values['mode_irrigation']
             : null;
+        $waterBudget = $values['budget_eau_m3_ha_mois'] === ''
+            ? null
+            : $this->validDecimal($values['budget_eau_m3_ha_mois'], 9999999999.99);
+        $boundary = $this->validBoundary($values['limites_geojson']);
         $errors = [];
 
         if ($nom === null) {
@@ -183,6 +193,16 @@ final class ParcelleController
         if ($irrigation === null) {
             $errors['mode_irrigation'] = 'Sélectionnez un mode d’irrigation valide.';
         }
+        if ($values['budget_eau_m3_ha_mois'] !== '' && $waterBudget === null) {
+            $errors['budget_eau_m3_ha_mois'] = 'La référence doit être positive, avec 2 décimales maximum.';
+        }
+        if ($values['limites_geojson'] !== '' && $boundary === null) {
+            $errors['limites_geojson'] = 'Le tracé de la parcelle est invalide. Dessinez au moins 3 points.';
+        }
+        $superficie = $boundary === null ? $superficie : $boundary['area_hectares'];
+        if ($boundary !== null && $superficie === null) {
+            $errors['limites_geojson'] = 'La parcelle tracée est trop petite pour calculer une superficie valide.';
+        }
 
         $data = $errors === [] ? [
             'nom' => $nom,
@@ -190,6 +210,8 @@ final class ParcelleController
             'superficie_ha' => $superficie,
             'localisation' => $localisation,
             'mode_irrigation' => $irrigation,
+            'budget_eau_m3_ha_mois' => $waterBudget,
+            'limites_geojson' => $boundary['json'] ?? null,
         ] : [];
 
         return [$values, $data, $errors];
@@ -203,6 +225,72 @@ final class ParcelleController
             'superficie_ha' => '',
             'localisation' => '',
             'mode_irrigation' => '',
+            'budget_eau_m3_ha_mois' => '',
+            'limites_geojson' => '',
+        ];
+    }
+
+    private function validBoundary(string $value): ?array
+    {
+        if ($value === '') {
+            return null;
+        }
+
+        try {
+            $geometry = json_decode($value, true, 8, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        if (
+            !is_array($geometry)
+            || ($geometry['type'] ?? null) !== 'Polygon'
+            || !is_array($geometry['coordinates'] ?? null)
+            || count($geometry['coordinates']) !== 1
+            || !is_array($geometry['coordinates'][0])
+        ) {
+            return null;
+        }
+
+        $ring = $geometry['coordinates'][0];
+        if (count($ring) < 4 || count($ring) > 101 || $ring[0] !== $ring[count($ring) - 1]) {
+            return null;
+        }
+
+        $areaAccumulator = 0.0;
+        $previous = null;
+        foreach ($ring as $coordinate) {
+            if (
+                !is_array($coordinate)
+                || count($coordinate) !== 2
+                || !is_numeric($coordinate[0])
+                || !is_numeric($coordinate[1])
+            ) {
+                return null;
+            }
+
+            $longitude = (float) $coordinate[0];
+            $latitude = (float) $coordinate[1];
+            if (!is_finite($longitude) || !is_finite($latitude) || abs($longitude) > 180 || abs($latitude) > 90) {
+                return null;
+            }
+
+            if ($previous !== null) {
+                $areaAccumulator += deg2rad($longitude - $previous[0])
+                    * (2 + sin(deg2rad($previous[1])) + sin(deg2rad($latitude)));
+            }
+            $previous = [$longitude, $latitude];
+        }
+
+        $areaHectares = abs($areaAccumulator) * (6378137 ** 2) / 2 / 10000;
+        $areaHectares = round($areaHectares, 2);
+        if (!is_finite($areaHectares) || $areaHectares <= 0 || $areaHectares > 1000000) {
+            return null;
+        }
+
+        return [
+            'json' => json_encode($geometry, JSON_THROW_ON_ERROR),
+            'area_hectares' => number_format($areaHectares, 2, '.', ''),
         ];
     }
 

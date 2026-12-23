@@ -10,17 +10,25 @@
 <body>
   <!-- Structure séparée du tableau de bord consommation d'eau. -->
   <div class="bo-shell">
-    <aside class="bo-sidebar">
-      <a class="bo-brand" href="http://localhost/agriloop/index.php?route=backoffice.parcelles">
-        <img class="bo-brand-mark" src="http://localhost/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261205b" alt=""><span>AgriLoop</span>
+    <header class="bo-portal-header">
+      <a class="bo-brand" href="http://localhost/agriloop/index.php?route=backoffice.parcelles" aria-label="AgriLoop, parcelles">
+        <img class="bo-brand-mark" src="http://localhost/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261222d" alt=""><span>AgriLoop</span>
       </a>
+      <nav class="bo-portal-nav" aria-label="Navigation du projet">
+        <a href="http://localhost/agriloop/index.php?route=backoffice.parcelles">Parcelles</a>
+        <a href="http://localhost/agriloop/index.php?route=backoffice.parcelle.create">Nouvelle parcelle</a>
+        <a href="http://localhost/agriloop/index.php?route=backoffice.consommations" aria-current="page">Consommations d’eau</a>
+      </nav>
+    </header>
+    <aside class="bo-sidebar">
+      <p class="bo-sidebar-label">ESPACE DE GESTION</p>
       <nav class="bo-nav" aria-label="Navigation de gestion">
         <a href="http://localhost/agriloop/index.php?route=backoffice.parcelles">▦ Parcelles</a>
         <a href="http://localhost/agriloop/index.php?route=backoffice.parcelle.create">＋ Nouvelle parcelle</a>
         <a href="http://localhost/agriloop/index.php?route=backoffice.consommations" aria-current="page">◒ Consommations d’eau</a>
       </nav>
-      <figure class="bo-sidebar-illustration">
-        <img src="http://localhost/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="Un agriculteur au milieu des cultures">
+      <figure class="bo-sidebar-illustration" aria-hidden="true">
+        <img src="http://localhost/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="">
       </figure>
     </aside>
     <main class="bo-main">
@@ -73,17 +81,62 @@
             </div>
           </form>
         </section>
-        <aside class="bo-card bo-aside bo-aside--water">
-          <span class="bo-aside-kicker">GESTE APRÈS GESTE</span>
-          <div class="bo-aside-emblem" aria-hidden="true">⌁</div>
-          <h3>Suivi hydrique</h3>
-          <p>Enregistrez les volumes pour garder un historique précis des irrigations.</p>
-          <div class="bo-water-note">
-            <strong>Chaque goutte compte.</strong>
-            <span>Comparez les apports au fil des saisons.</span>
+        <aside class="bo-card bo-aside bo-aside--water" data-water-pace-card>
+          <span class="bo-aside-kicker">RADAR D’IRRIGATION</span>
+          <div class="bo-aside-emblem" aria-hidden="true">↗</div>
+          <h3>Gardez le bon rythme.</h3>
+          <p>La tendance estime où votre consommation pourrait terminer le mois, selon les relevés et l’objectif de la parcelle.</p>
+          <div class="water-pace-panel">
+            <div class="water-pace-status-row">
+              <strong>Tendance de fin de mois</strong>
+              <span class="water-pace-status" data-pace-status>Choisissez une parcelle</span>
+            </div>
+            <div class="water-pace-meter" aria-hidden="true"><span data-pace-bar></span></div>
+            <div class="water-pace-metrics">
+              <div><span>Objectif du mois</span><strong data-pace-budget>—</strong></div>
+              <div><span>Déjà enregistré</span><strong data-pace-used>—</strong></div>
+              <div><span>Projection</span><strong data-pace-projection>—</strong></div>
+              <div><span>Marge moyenne / jour</span><strong data-pace-daily>—</strong></div>
+            </div>
+            <p class="water-pace-advice" data-pace-advice aria-live="polite">Choisissez une parcelle pour voir sa tendance hydrique.</p>
           </div>
+          <span class="bo-aside-footnote">Estimation indicative, calculée à partir des volumes enregistrés.</span>
         </aside>
       </div>
+      <section class="bo-card bo-history bo-water-report">
+        <div class="bo-card-header">
+          <div>
+            <h2>Bilan hydrique de {{CURRENT_MONTH}}</h2>
+            <p>Volumes par parcelle, ramenés à la superficie cultivée.</p>
+          </div>
+        </div>
+        <div class="bo-water-report-stats" aria-label="Résumé du suivi hydrique">
+          <div class="bo-water-report-stat">
+            <span>Volume total ce mois</span>
+            <strong>{{MONTH_TOTAL}} m³</strong>
+          </div>
+          <div class="bo-water-report-stat">
+            <span>Hausses de plus de 20 %</span>
+            <strong>{{ALERT_COUNT}}</strong>
+          </div>
+          <div class="bo-water-report-stat">
+            <span>Parcelles au-dessus du budget</span>
+            <strong>{{BUDGET_ALERT_COUNT}}</strong>
+          </div>
+        </div>
+        <div class="bo-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Parcelle</th><th>Volume (m³)</th><th>Intensité (m³/ha)</th><th>Objectif mensuel</th><th>Suivi de l’objectif</th><th>Évolution vs {{PREVIOUS_MONTH}}</th></tr>
+            </thead>
+            <tbody>
+              <!--{{WATER_SUMMARY_ROWS}}-->
+              <!--{{WATER_SUMMARY_EMPTY}}-->
+            </tbody>
+          </table>
+        </div>
+        <p class="bo-form-help bo-water-report-note">Les objectifs sont ceux définis pour chaque parcelle à partir de références locales. Une hausse supérieure à 20 % par hectare par rapport au mois précédent est un signal complémentaire de suivi.</p>
+      </section>
       <section class="bo-card bo-history">
         <div class="bo-card-header">
           <div>
