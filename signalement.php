@@ -28,6 +28,8 @@ function eSignalement(mixed $value): string
       <a class="brand" href="index.php"><span class="brand-mark" aria-hidden="true"></span>AgriLoop</a>
       <nav class="main-nav" aria-label="Navigation principale">
         <a href="index.php">Accueil</a>
+        <a href="views/frontoffice/association.php">Associations</a>
+        <a href="views/frontoffice/don.php">Dons</a>
         <a href="offres.php">Offres</a>
         <a href="avis.php">Avis</a>
         <a href="signalement.php" aria-current="page">Signaler un avis</a>

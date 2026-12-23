@@ -28,6 +28,8 @@ function eAvis(mixed $value): string
       <a class="brand" href="index.php"><span class="brand-mark" aria-hidden="true"></span>AgriLoop</a>
       <nav class="main-nav" aria-label="Navigation principale">
         <a href="index.php">Accueil</a>
+        <a href="views/frontoffice/association.php">Associations</a>
+        <a href="views/frontoffice/don.php">Dons</a>
         <a href="offres.php">Offres</a>
         <a href="avis.php" aria-current="page">Avis</a>
         <a href="signalement.php">Signaler un avis</a>
@@ -92,14 +94,97 @@ function eAvis(mixed $value): string
         <div class="erreur" id="err-commentaire"></div>
       </div>
       <div class="champ pleine-largeur">
-        <label for="image">Ajouter une image (facultatif, JPG/PNG/WEBP, 5 Mo maximum)</label>
-        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+        <label for="image">Photo du produit (facultatif)</label>
+        <label class="image-dropzone" id="imageDropZone" for="image">
+          <span class="image-drop-icon" aria-hidden="true">+</span>
+          <span class="image-drop-copy">
+            <strong>Déposez une image ici</strong>
+            <small>ou cliquez pour parcourir · JPG, PNG ou WEBP · 5 Mo max</small>
+          </span>
+          <input id="image" class="image-file-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="imageHelp imageError">
+        </label>
+        <small id="imageHelp" class="image-upload-help">L’image est facultative et sera ajoutée à votre avis.</small>
+        <p id="imageError" class="image-upload-error" role="alert" hidden></p>
+        <div id="imagePreview" class="image-preview" hidden>
+          <img id="imagePreviewPhoto" alt="Apercu de l’image selectionnee">
+          <div class="image-preview-copy">
+            <strong id="imagePreviewName"></strong>
+            <small id="imagePreviewSize"></small>
+          </div>
+          <button id="removeImage" class="button neutral" type="button">Retirer</button>
+        </div>
       </div>
       <div class="actions">
         <button type="submit">Envoyer</button>
       </div>
       <p class="message" id="message" role="status"></p>
     </form>
+
+    <section class="user-lists" aria-label="Mes listes">
+      <div class="user-list-controls" role="group" aria-label="Gérer mes listes">
+        <button id="blockedUsersToggle" class="user-list-toggle" type="button" aria-controls="blockedUsersPanel" aria-expanded="false">
+          Personnes bloquées <span id="blockedUsersCount" class="user-list-count">0</span>
+        </button>
+        <button id="savedPostsToggle" class="user-list-toggle" type="button" aria-controls="savedPostsPanel" aria-expanded="false">
+          Enregistrements <span id="savedPostsCount" class="user-list-count">0</span>
+        </button>
+      </div>
+      <section id="blockedUsersPanel" class="user-list-panel blocked-users" aria-labelledby="blockedUsersTitle" hidden>
+        <div class="blocked-users-heading">
+          <div>
+            <p class="eyebrow">Votre espace</p>
+            <h2 id="blockedUsersTitle">Personnes bloquées</h2>
+          </div>
+        </div>
+        <p class="blocked-users-help">Leurs avis et commentaires sont masqués uniquement pour vous.</p>
+        <div id="blockedUsers" class="blocked-users-list" role="list" aria-live="polite"></div>
+      </section>
+      <section id="savedPostsPanel" class="user-list-panel saved-posts" aria-labelledby="savedPostsTitle" hidden>
+        <div class="blocked-users-heading">
+          <div>
+            <p class="eyebrow">À retrouver plus tard</p>
+            <h2 id="savedPostsTitle">Mes enregistrements</h2>
+          </div>
+        </div>
+        <p class="blocked-users-help">Retrouve ici les avis que tu as enregistrés.</p>
+        <div id="savedPosts" class="saved-posts-list" role="list" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportDialogTitle">
+      <form id="quickReportForm">
+        <div class="report-dialog-content">
+          <div class="report-dialog-heading">
+            <div>
+              <p class="eyebrow">Modération communautaire</p>
+              <h2 id="reportDialogTitle">Signaler cet avis</h2>
+            </div>
+            <button id="closeReportDialog" class="button secondary report-dialog-close" type="button" aria-label="Fermer">×</button>
+          </div>
+          <p id="reportTarget" class="report-target"></p>
+          <input type="hidden" name="reviewId">
+          <div class="field">
+            <label for="quickReportReason">Motif du signalement</label>
+            <select id="quickReportReason" name="motif" required>
+              <option value="" selected disabled>Choisir un motif...</option>
+              <option value="spam">Spam</option>
+              <option value="injurieux">Propos injurieux</option>
+              <option value="faux">Faux avis</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="quickReportDescription">Expliquez-nous le problème</label>
+            <textarea id="quickReportDescription" name="description" minlength="3" maxlength="4000" rows="4" required></textarea>
+          </div>
+          <p id="reportError" class="alert error" role="alert" hidden></p>
+          <div class="report-dialog-actions">
+            <button class="button secondary" type="button" id="cancelReportDialog">Annuler</button>
+            <button class="button" type="submit">Envoyer le signalement</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
 
     <section class="feed" id="feed" aria-label="Avis de la communaute">
       <div class="feed-header"><h2>Avis publies</h2></div>
@@ -117,7 +202,101 @@ function eAvis(mixed $value): string
     const authNotice = document.getElementById('authNotice');
     const pageError = document.getElementById('pageError');
     const message = document.getElementById('message');
+    const imageInput = form.elements.image;
+    const imageDropZone = document.getElementById('imageDropZone');
+    const imagePreview = document.getElementById('imagePreview');
+    const imagePreviewPhoto = document.getElementById('imagePreviewPhoto');
+    const imagePreviewName = document.getElementById('imagePreviewName');
+    const imagePreviewSize = document.getElementById('imagePreviewSize');
+    const imageError = document.getElementById('imageError');
+    const reportDialog = document.getElementById('reportDialog');
+    const quickReportForm = document.getElementById('quickReportForm');
+    const reportTarget = document.getElementById('reportTarget');
+    const reportError = document.getElementById('reportError');
+    const blockedUsersContainer = document.getElementById('blockedUsers');
+    const blockedUsersCount = document.getElementById('blockedUsersCount');
+    const savedPostsContainer = document.getElementById('savedPosts');
+    const savedPostsCount = document.getElementById('savedPostsCount');
+    const blockedUsersPanel = document.getElementById('blockedUsersPanel');
+    const savedPostsPanel = document.getElementById('savedPostsPanel');
+    const blockedUsersToggle = document.getElementById('blockedUsersToggle');
+    const savedPostsToggle = document.getElementById('savedPostsToggle');
+    let imagePreviewGeneration = 0;
     let state = null;
+
+    function clearImagePreview() {
+      imagePreviewGeneration += 1;
+      imagePreviewPhoto.removeAttribute('src');
+      imagePreviewName.textContent = '';
+      imagePreviewSize.textContent = '';
+      imagePreview.hidden = true;
+    }
+
+    function validateImage(file) {
+      if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+        return 'L’image doit peser entre 1 octet et 5 Mo.';
+      }
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        return 'Formats acceptés : JPG, PNG ou WEBP.';
+      }
+      return '';
+    }
+
+    function previewImage(file) {
+      imageError.hidden = true;
+      imageError.textContent = '';
+      if (!file) {
+        clearImagePreview();
+        return;
+      }
+      const validationError = validateImage(file);
+      if (validationError) {
+        imageInput.value = '';
+        clearImagePreview();
+        imageError.textContent = validationError;
+        imageError.hidden = false;
+        return;
+      }
+      clearImagePreview();
+      imagePreviewName.textContent = file.name;
+      imagePreviewSize.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} Mo`;
+      const generation = imagePreviewGeneration;
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        if (generation !== imagePreviewGeneration || typeof reader.result !== 'string') return;
+        imagePreviewPhoto.src = reader.result;
+        imagePreview.hidden = false;
+      });
+      reader.addEventListener('error', () => {
+        if (generation !== imagePreviewGeneration) return;
+        imageInput.value = '';
+        clearImagePreview();
+        imageError.textContent = 'Impossible de lire l’image sélectionnée.';
+        imageError.hidden = false;
+      });
+      reader.readAsDataURL(file);
+    }
+
+    function closeReportDialog() {
+      reportDialog.close();
+      quickReportForm.reset();
+      reportError.textContent = '';
+      reportError.hidden = true;
+    }
+
+    function openReportDialog(post) {
+      if (typeof reportDialog.showModal !== 'function') {
+        window.location.href = `signalement.php?avis=${encodeURIComponent(post.id)}`;
+        return;
+      }
+      quickReportForm.reset();
+      quickReportForm.elements.reviewId.value = post.id;
+      reportTarget.textContent = `Avis concerné : ${post.titre}`;
+      reportError.textContent = '';
+      reportError.hidden = true;
+      reportDialog.showModal();
+      quickReportForm.elements.motif.focus();
+    }
 
     function escapeText(value) {
       const span = document.createElement('span');
@@ -150,6 +329,24 @@ function eAvis(mixed $value): string
       return result;
     }
 
+    function toggleUserList(panel, toggle, otherPanel, otherToggle) {
+      const shouldOpen = panel.hidden;
+      panel.hidden = !shouldOpen;
+      toggle.setAttribute('aria-expanded', String(shouldOpen));
+      if (shouldOpen) {
+        otherPanel.hidden = true;
+        otherToggle.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    blockedUsersToggle.addEventListener('click', () => {
+      toggleUserList(blockedUsersPanel, blockedUsersToggle, savedPostsPanel, savedPostsToggle);
+    });
+
+    savedPostsToggle.addEventListener('click', () => {
+      toggleUserList(savedPostsPanel, savedPostsToggle, blockedUsersPanel, blockedUsersToggle);
+    });
+
     async function loadState() {
       state = await apiRequest('state');
       offerSelect.innerHTML = '<option value="" disabled selected>Choisir...</option>' +
@@ -163,11 +360,103 @@ function eAvis(mixed $value): string
 
       authNotice.innerHTML = state.authenticated
         ? `Connecte en tant que ${escapeText(state.user.name)}.`
-        : 'Connectez-vous pour publier, commenter, voter ou signaler. <a href="views/frontoffice/login.php">Se connecter</a>';
+        : 'Connectez-vous pour publier, commenter, voter, signaler ou enregistrer un avis. <a href="views/frontoffice/login.php">Se connecter</a>';
+      const currentUserId = state.user ? Number(state.user.id) : 0;
+      const reportedReviewIds = new Set((state.reports || [])
+        .filter(report => Number(report.reporterId) === currentUserId)
+        .map(report => String(report.reviewId)));
+      const savedReviewIds = new Set((state.savedReviewIds || []).map(String));
+      state.posts.forEach(post => {
+        post.hasReported = reportedReviewIds.has(post.id);
+        if (post.hasReported) post.canReport = false;
+        post.isSaved = savedReviewIds.has(post.id);
+      });
       form.querySelectorAll('input, select, textarea, button').forEach(control => {
         control.disabled = !state.authenticated;
       });
+      renderBlockedUsers();
+      renderSavedPosts();
       renderPosts(state.posts);
+    }
+
+    function renderBlockedUsers() {
+      const blockedUsers = state.blockedUsers || [];
+      blockedUsersCount.textContent = String(blockedUsers.length);
+      blockedUsersContainer.innerHTML = '';
+
+      if (!state.authenticated) {
+        blockedUsersContainer.textContent = 'Connectez-vous pour gérer votre liste de blocage.';
+        return;
+      }
+      if (!blockedUsers.length) {
+        blockedUsersContainer.textContent = 'Vous n’avez bloqué personne.';
+        return;
+      }
+
+      blockedUsers.forEach(user => {
+        const row = document.createElement('div');
+        row.className = 'blocked-user';
+        row.setAttribute('role', 'listitem');
+        const name = document.createElement('strong');
+        name.textContent = user.name;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'blocked-user-unblock';
+        button.dataset.action = 'unblock-user';
+        button.dataset.userId = String(user.id);
+        button.textContent = 'Débloquer';
+        row.append(name, button);
+        blockedUsersContainer.appendChild(row);
+      });
+    }
+
+    function renderSavedPosts() {
+      const savedReviewIds = (state.savedReviewIds || []).map(String);
+      const postsById = new Map(state.posts.map(post => [post.id, post]));
+      savedPostsCount.textContent = String(savedReviewIds.length);
+      savedPostsContainer.innerHTML = '';
+
+      if (!state.authenticated) {
+        savedPostsContainer.textContent = 'Connectez-vous pour consulter vos enregistrements.';
+        return;
+      }
+      if (!savedReviewIds.length) {
+        savedPostsContainer.textContent = 'Vous n’avez encore enregistré aucun avis.';
+        return;
+      }
+
+      savedReviewIds.forEach(reviewId => {
+        const post = postsById.get(reviewId);
+        const row = document.createElement('div');
+        row.className = 'saved-post';
+        row.setAttribute('role', 'listitem');
+        const details = document.createElement('div');
+        details.className = 'saved-post-details';
+        if (post) {
+          const link = document.createElement('a');
+          link.className = 'saved-post-title';
+          link.href = `#avis-${encodeURIComponent(post.id)}`;
+          link.textContent = post.titre;
+          const meta = document.createElement('small');
+          meta.textContent = `${post.auteur} · ${post.offre}`;
+          details.append(link, meta);
+        } else {
+          const unavailable = document.createElement('strong');
+          unavailable.textContent = 'Publication indisponible';
+          const meta = document.createElement('small');
+          meta.textContent = 'Elle a peut-être été retirée ou masquée.';
+          details.append(unavailable, meta);
+        }
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'saved-post-remove';
+        button.dataset.action = 'unsave-saved-review';
+        button.dataset.reviewId = reviewId;
+        button.textContent = 'Retirer';
+        row.append(details, button);
+        savedPostsContainer.appendChild(row);
+      });
     }
 
     function renderPosts(posts) {
@@ -181,6 +470,7 @@ function eAvis(mixed $value): string
         const article = document.createElement('article');
         article.className = 'post';
         article.dataset.postId = post.id;
+        article.id = `avis-${post.id}`;
         article.innerHTML = `
           <div class="post-entete">
             <div class="avatar">${escapeText(post.auteur.charAt(0).toUpperCase())}</div>
@@ -205,7 +495,15 @@ function eAvis(mixed $value): string
             <button type="button" class="post-action vote ${post.vote === 'up' ? 'active' : ''}" data-action="up" ${state.authenticated ? '' : 'disabled'}>&#9650; <span>${escapeText(post.upvotes)}</span></button>
             <button type="button" class="post-action vote ${post.vote === 'down' ? 'active' : ''}" data-action="down" ${state.authenticated ? '' : 'disabled'}>&#9660; <span>${escapeText(post.downvotes)}</span></button>
             <button type="button" class="post-action" data-action="comment" ${state.authenticated ? '' : 'disabled'}>Commenter</button>
-            <button type="button" class="post-action report" data-action="report" ${state.authenticated ? '' : 'disabled'}>Signaler</button>
+            <button type="button" class="post-action report" data-action="report"
+              ${state.authenticated && post.canReport ? '' : 'disabled'}
+              title="${post.hasReported ? 'Vous avez déjà signalé cet avis.' : post.canReport ? '' : (state.authenticated ? 'Vous ne pouvez pas signaler votre propre avis.' : 'Connectez-vous pour signaler un avis.')}">
+              ${post.hasReported ? 'Déjà signalé' : state.authenticated && !post.canReport ? 'Votre avis' : 'Signaler'}
+            </button>
+            <button type="button" class="post-action save-review ${post.isSaved ? 'active' : ''}" data-action="save-review" aria-pressed="${post.isSaved ? 'true' : 'false'}" ${state.authenticated ? '' : 'disabled'}>
+              ${post.isSaved ? 'Enregistré' : 'Enregistrer'}
+            </button>
+            ${post.canBlock ? `<button type="button" class="post-action block-user" data-action="block-user" data-user-id="${escapeText(post.blockUserId)}">Bloquer</button>` : ''}
             ${post.canEdit ? `
               <button type="button" class="post-action" data-action="edit-review">Modifier mon avis</button>
               <button type="button" class="post-action danger" data-action="delete-review">Supprimer mon avis</button>
@@ -290,10 +588,82 @@ function eAvis(mixed $value): string
       return true;
     }
 
+    imageInput.addEventListener('change', () => {
+      previewImage(imageInput.files[0]);
+    });
+
+    document.getElementById('removeImage').addEventListener('click', () => {
+      imageInput.value = '';
+      previewImage(null);
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      imageDropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        if (!imageInput.disabled) imageDropZone.classList.add('is-dragging');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      imageDropZone.addEventListener(eventName, event => {
+        event.preventDefault();
+        imageDropZone.classList.remove('is-dragging');
+      });
+    });
+
+    imageDropZone.addEventListener('drop', event => {
+      if (imageInput.disabled || !event.dataTransfer.files.length) return;
+      imageInput.files = event.dataTransfer.files;
+      previewImage(imageInput.files[0]);
+    });
+
+    document.getElementById('closeReportDialog').addEventListener('click', closeReportDialog);
+    document.getElementById('cancelReportDialog').addEventListener('click', closeReportDialog);
+
+    quickReportForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      reportError.textContent = '';
+      reportError.hidden = true;
+      const submitButton = quickReportForm.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      try {
+        await apiRequest('report', {
+          reviewId: quickReportForm.elements.reviewId.value,
+          motif: quickReportForm.elements.motif.value,
+          description: quickReportForm.elements.description.value
+        });
+        const reportedReviewId = quickReportForm.elements.reviewId.value;
+        const reportedPost = state.posts.find(post => post.id === reportedReviewId);
+        if (reportedPost) {
+          reportedPost.canReport = false;
+          reportedPost.hasReported = true;
+        }
+        closeReportDialog();
+        renderPosts(state.posts);
+        message.textContent = 'Votre signalement a été transmis à la modération.';
+        message.style.display = 'block';
+      } catch (error) {
+        reportError.textContent = error.message;
+        reportError.hidden = false;
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
     form.addEventListener('submit', async event => {
       event.preventDefault();
       pageError.textContent = '';
       message.style.display = 'none';
+      const selectedImage = imageInput.files[0];
+      if (selectedImage) {
+        const validationError = validateImage(selectedImage);
+        if (validationError) {
+          imageError.textContent = validationError;
+          imageError.hidden = false;
+          imageInput.focus();
+          return;
+        }
+      }
       try {
         const reviewData = new FormData();
         reviewData.set('offerId', form.elements.offre.value);
@@ -301,10 +671,11 @@ function eAvis(mixed $value): string
         reviewData.set('note', form.elements.note.value);
         reviewData.set('fraicheur', form.elements.fraicheur.value);
         reviewData.set('commentaire', form.elements.commentaire.value);
-        const image = form.elements.image.files[0];
+        const image = selectedImage;
         if (image) reviewData.set('image', image);
         await apiRequest('create_review', reviewData);
         form.reset();
+        clearImagePreview();
         await loadState();
         message.textContent = 'Merci, votre avis a bien ete publie.';
         message.style.display = 'block';
@@ -318,6 +689,43 @@ function eAvis(mixed $value): string
       if (!button) return;
       const article = button.closest('.post');
       const action = button.dataset.action;
+
+      if (action === 'block-user') {
+        const blockedUserId = button.dataset.userId;
+        if (!blockedUserId) return;
+        if (!window.confirm(
+          'Bloquer cette personne ? Ses avis et commentaires ne seront plus affichés pour vous.'
+        )) return;
+        pageError.textContent = '';
+        try {
+          await apiRequest('block_user', { userId: blockedUserId });
+          await loadState();
+          message.textContent = 'Cette personne a été bloquée. Ses contenus sont maintenant masqués.';
+          message.style.display = 'block';
+        } catch (error) {
+          pageError.textContent = error.message;
+        }
+        return;
+      }
+
+      if (action === 'save-review') {
+        const post = state.posts.find(item => item.id === article.dataset.postId);
+        if (!post) return;
+        pageError.textContent = '';
+        try {
+          await apiRequest(post.isSaved ? 'unsave_review' : 'save_review', {
+            reviewId: post.id
+          });
+          await loadState();
+          message.textContent = post.isSaved
+            ? 'Avis retiré de tes enregistrements.'
+            : 'Avis ajouté à tes enregistrements.';
+          message.style.display = 'block';
+        } catch (error) {
+          pageError.textContent = error.message;
+        }
+        return;
+      }
 
       if (action === 'edit-review') {
         article.querySelector('.review-edit-form').hidden = false;
@@ -370,7 +778,8 @@ function eAvis(mixed $value): string
         return;
       }
       if (action === 'report') {
-        window.location.href = `signalement.php?avis=${encodeURIComponent(article.dataset.postId)}`;
+        const post = state.posts.find(item => item.id === article.dataset.postId);
+        if (post) openReportDialog(post);
         return;
       }
 
@@ -381,6 +790,34 @@ function eAvis(mixed $value): string
           type: action
         });
         await loadState();
+      } catch (error) {
+        pageError.textContent = error.message;
+      }
+    });
+
+    blockedUsersContainer.addEventListener('click', async event => {
+      const button = event.target.closest('[data-action="unblock-user"]');
+      if (!button) return;
+      pageError.textContent = '';
+      try {
+        await apiRequest('unblock_user', { userId: button.dataset.userId });
+        await loadState();
+        message.textContent = 'Cette personne a été débloquée.';
+        message.style.display = 'block';
+      } catch (error) {
+        pageError.textContent = error.message;
+      }
+    });
+
+    savedPostsContainer.addEventListener('click', async event => {
+      const button = event.target.closest('[data-action="unsave-saved-review"]');
+      if (!button) return;
+      pageError.textContent = '';
+      try {
+        await apiRequest('unsave_review', { reviewId: button.dataset.reviewId });
+        await loadState();
+        message.textContent = 'Avis retiré de tes enregistrements.';
+        message.style.display = 'block';
       } catch (error) {
         pageError.textContent = error.message;
       }

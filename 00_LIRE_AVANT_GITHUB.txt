@@ -1,9 +1,13 @@
-AGRILOOP - BASE COMMUNE POUR LA BRANCHE main
+AGRILOOP - MODULE FIRAS : AVIS ET SIGNALEMENT
 
-Cette archive est construite depuis le nouveau ZIP fourni.
-Elle contient le socle commun et les modifications partagees.
-Les fichiers propres au module Avis / Signalement sont separes dans
-l'archive agriloop-firas-avis-signalement-separe.zip.
+Cette archive contient uniquement les fichiers du module Firas et ses
+fichiers de support/moderation, a ajouter sur une branche creee depuis main.
 
-Publier le contenu de cette archive sur main.
-Ne pas remplacer ensuite main par l'archive Firas.
+Etapes :
+1. Mettre a jour main avec l'archive agriloop-main-separe.zip.
+2. Creer/ouvrir la branche firas depuis main.
+3. Copier le contenu de cette archive dans le dossier du projet en gardant
+   les chemins.
+4. Commit puis Push sur firas.
+
+Ne pas copier cette archive complete sur main.

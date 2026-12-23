@@ -164,7 +164,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$reports = $pdo->query(
+$reportStatus = $_GET['report_status'] ?? '';
+$reportStatus = is_string($reportStatus)
+    && in_array($reportStatus, ['attente', 'en_cours', 'traite', 'rejete'], true)
+    ? $reportStatus
+    : '';
+$reportSearch = $_GET['report_search'] ?? '';
+$reportSearch = is_string($reportSearch) ? mb_substr(trim($reportSearch), 0, 100) : '';
+$reportConditions = [];
+$reportParams = [];
+if ($reportStatus !== '') {
+    $reportConditions[] = 's.statut = :report_status';
+    $reportParams['report_status'] = $reportStatus;
+}
+if ($reportSearch !== '') {
+    $reportSearchColumns = [
+        's.motif',
+        's.description',
+        's.auteur',
+        'a.titre',
+        'a.commentaire',
+        "COALESCE(NULLIF(a.auteur_affiche, ''), CONCAT(reviewer.prenom, ' ', reviewer.nom), 'Membre')",
+        'o.nom',
+    ];
+    $searchConditions = [];
+    foreach ($reportSearchColumns as $index => $column) {
+        $parameter = 'report_search_' . $index;
+        $searchConditions[] = $column . ' LIKE :' . $parameter;
+        $reportParams[$parameter] = '%' . $reportSearch . '%';
+    }
+    $reportConditions[] = '(' . implode(' OR ', $searchConditions) . ')';
+}
+$reportWhere = $reportConditions ? ' WHERE ' . implode(' AND ', $reportConditions) : '';
+$reportStmt = $pdo->prepare(
     "SELECT s.id, s.motif, s.description, s.auteur AS auteur_signalement,
             s.date_signalement, s.statut AS statut_signalement,
             a.id AS id_avis, a.titre, a.commentaire, a.image_path, a.statut AS statut_avis,
@@ -175,10 +207,43 @@ $reports = $pdo->query(
      INNER JOIN avis a ON a.id = s.idAvis
      INNER JOIN offre o ON o.id = a.idOffre
      LEFT JOIN utilisateur reviewer ON reviewer.id = a.idAuteur
+     $reportWhere
      ORDER BY s.date_signalement DESC, s.id DESC"
-)->fetchAll();
-$reviews = $pdo->query(
-    "SELECT a.id, a.titre, a.commentaire, a.image_path, a.statut, a.date_avis,
+);
+$reportStmt->execute($reportParams);
+$reports = $reportStmt->fetchAll();
+
+$reviewStatus = $_GET['review_status'] ?? '';
+$reviewStatus = is_string($reviewStatus)
+    && in_array($reviewStatus, ['publie', 'masque'], true)
+    ? $reviewStatus
+    : '';
+$reviewSearch = $_GET['review_search'] ?? '';
+$reviewSearch = is_string($reviewSearch) ? mb_substr(trim($reviewSearch), 0, 100) : '';
+$reviewConditions = [];
+$reviewParams = [];
+if ($reviewStatus !== '') {
+    $reviewConditions[] = 'a.statut = :review_status';
+    $reviewParams['review_status'] = $reviewStatus;
+}
+if ($reviewSearch !== '') {
+    $reviewSearchColumns = [
+        'a.titre',
+        'a.commentaire',
+        "COALESCE(NULLIF(a.auteur_affiche, ''), CONCAT(reviewer.prenom, ' ', reviewer.nom), 'Membre')",
+        'o.nom',
+    ];
+    $searchConditions = [];
+    foreach ($reviewSearchColumns as $index => $column) {
+        $parameter = 'review_search_' . $index;
+        $searchConditions[] = $column . ' LIKE :' . $parameter;
+        $reviewParams[$parameter] = '%' . $reviewSearch . '%';
+    }
+    $reviewConditions[] = '(' . implode(' OR ', $searchConditions) . ')';
+}
+$reviewWhere = $reviewConditions ? ' WHERE ' . implode(' AND ', $reviewConditions) : '';
+$reviewStmt = $pdo->prepare(
+    "SELECT a.id, a.titre, a.note, a.fraicheur, a.commentaire, a.image_path, a.statut, a.date_avis,
             a.idAuteur AS auteur_id, reviewer.role AS auteur_role, reviewer.actif AS auteur_actif,
             COALESCE(NULLIF(a.auteur_affiche, ''), CONCAT(reviewer.prenom, ' ', reviewer.nom), 'Membre') AS auteur,
             o.nom AS offre,
@@ -186,8 +251,106 @@ $reviews = $pdo->query(
      FROM avis a
      LEFT JOIN utilisateur reviewer ON reviewer.id = a.idAuteur
      INNER JOIN offre o ON o.id = a.idOffre
+     $reviewWhere
      ORDER BY a.date_avis DESC, a.id DESC"
-)->fetchAll();
+);
+$reviewStmt->execute($reviewParams);
+$reviews = $reviewStmt->fetchAll();
+
+$exportType = $_GET['export'] ?? '';
+if (is_string($exportType) && in_array($exportType, ['reports', 'reviews'], true)) {
+    if ($exportType === 'reports') {
+        $filename = 'agriloop-signalements-' . date('Ymd-His') . '.csv';
+        $headers = [
+            'ID signalement',
+            'Date',
+            'Statut',
+            'Motif',
+            'Auteur du signalement',
+            'ID avis',
+            'Titre de l’avis',
+            'Auteur de l’avis',
+            'Offre',
+            'Description',
+            'Contenu de l’avis',
+        ];
+        $csvRows = array_map(
+            static fn(array $report): array => [
+                $report['id'],
+                $report['date_signalement'],
+                $report['statut_signalement'],
+                $report['motif'],
+                $report['auteur_signalement'],
+                $report['id_avis'],
+                $report['titre'],
+                $report['auteur_avis'],
+                $report['offre'],
+                $report['description'],
+                $report['commentaire'],
+            ],
+            $reports
+        );
+    } else {
+        $filename = 'agriloop-avis-' . date('Ymd-His') . '.csv';
+        $headers = [
+            'ID avis',
+            'Titre',
+            'Note',
+            'Fraicheur',
+            'Commentaire',
+            'Date',
+            'Statut',
+            'Auteur',
+            'Offre',
+            'Nombre de signalements',
+        ];
+        $csvRows = array_map(
+            static fn(array $review): array => [
+                $review['id'],
+                $review['titre'],
+                $review['note'],
+                $review['fraicheur'],
+                $review['commentaire'],
+                $review['date_avis'],
+                $review['statut'],
+                $review['auteur'],
+                $review['offre'],
+                $review['signalements_count'],
+            ],
+            $reviews
+        );
+    }
+
+    $stream = fopen('php://output', 'wb');
+    if ($stream === false) {
+        throw new RuntimeException('Impossible de creer le fichier CSV de moderation.');
+    }
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Cache-Control: no-store, private');
+    header('X-Content-Type-Options: nosniff');
+    if (fwrite($stream, "\xEF\xBB\xBF") === false) {
+        throw new RuntimeException('Impossible d’ecrire le fichier CSV.');
+    }
+    if (fputcsv($stream, $headers, ',', '"', '\\') === false) {
+        throw new RuntimeException('Impossible d’ecrire l’entete du fichier CSV.');
+    }
+    foreach ($csvRows as $row) {
+        $safeRow = array_map(static function (mixed $value): string {
+            $cell = (string) $value;
+            if (preg_match('/^[\x00-\x20]*[=+\-@]/', $cell) === 1) {
+                return "'" . $cell;
+            }
+            return $cell;
+        }, $row);
+        if (fputcsv($stream, $safeRow, ',', '"', '\\') === false) {
+            throw new RuntimeException('Impossible d’ecrire les donnees du fichier CSV.');
+        }
+    }
+    fclose($stream);
+    exit;
+}
+
 $moderationStats = $pdo->query(
     "SELECT
         (SELECT COUNT(*) FROM avis) AS total_avis,
@@ -208,6 +371,7 @@ function eReport(mixed $value): string
     <title>Signalements | AgriLoop</title>
     <link rel="stylesheet" href="../frontoffice/styles.css">
     <link rel="stylesheet" href="../frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="../frontoffice/agriloop-template.css">
 </head>
 <body>
 <div class="admin-layout">
@@ -253,9 +417,29 @@ function eReport(mixed $value): string
                 <article class="stat-card"><p>Total des avis</p><strong><?= (int) $moderationStats['total_avis'] ?></strong></article>
             </div>
 
-            <h2>Signalements (<?= (int) $moderationStats['total_signalements'] ?>)</h2>
+            <div class="moderation-section-heading">
+                <h2>Signalements (<?= count($reports) ?> resultat(s) sur <?= (int) $moderationStats['total_signalements'] ?>)</h2>
+                <form class="filter-form moderation-filter" method="get" role="search" aria-label="Filtrer les signalements">
+                    <input type="hidden" name="review_search" value="<?= eReport($reviewSearch) ?>">
+                    <input type="hidden" name="review_status" value="<?= eReport($reviewStatus) ?>">
+                    <label for="report_search">Recherche</label>
+                    <input id="report_search" name="report_search" type="search" maxlength="100" value="<?= eReport($reportSearch) ?>" placeholder="Avis, auteur, offre, motif...">
+                    <label for="report_status">Statut</label>
+                    <select id="report_status" name="report_status">
+                        <option value="">Tous</option>
+                        <?php foreach (['attente' => 'En attente', 'en_cours' => 'En cours', 'traite' => 'Traite', 'rejete' => 'Rejete'] as $value => $label): ?>
+                            <option value="<?= eReport($value) ?>" <?= $reportStatus === $value ? 'selected' : '' ?>><?= eReport($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button class="button secondary" type="submit">Filtrer</button>
+                        <button class="button neutral" type="submit" name="export" value="reports">Exporter CSV</button>
+                    <?php if ($reportSearch !== '' || $reportStatus !== ''): ?>
+                        <a class="button neutral" href="signalements.php">Effacer</a>
+                    <?php endif; ?>
+                </form>
+            </div>
             <?php if (!$reports): ?>
-                <article class="card"><p>Aucun signalement enregistre.</p></article>
+                <article class="card"><p>Aucun signalement ne correspond aux criteres de recherche.</p></article>
             <?php else: ?>
                 <?php foreach ($reports as $report): ?>
                     <article class="card" style="margin-bottom:20px;padding:24px;">
@@ -301,6 +485,9 @@ function eReport(mixed $value): string
                             <?php else: ?>
                                 <p class="subtitle">Aucun compte utilisateur blocable n’est associé à cet auteur.</p>
                             <?php endif; ?>
+                            <?php if ((int) ($report['auteur_id'] ?? 0) > 0): ?>
+                                <a class="button secondary" href="fiche_utilisateur.php?user_id=<?= (int) $report['auteur_id'] ?>" target="_blank" rel="noopener">Exporter la fiche PDF</a>
+                            <?php endif; ?>
                             <form method="post" class="form-grid">
                                 <input type="hidden" name="csrf_token" value="<?= eReport($_SESSION['csrf_token']) ?>">
                                 <input type="hidden" name="action" value="status">
@@ -335,9 +522,28 @@ function eReport(mixed $value): string
                 <?php endforeach; ?>
             <?php endif; ?>
 
-            <h2>Tous les avis (<?= count($reviews) ?>)</h2>
+            <div class="moderation-section-heading">
+                <h2>Avis (<?= count($reviews) ?> resultat(s) sur <?= (int) $moderationStats['total_avis'] ?>)</h2>
+                <form class="filter-form moderation-filter" method="get" role="search" aria-label="Filtrer les avis">
+                    <input type="hidden" name="report_search" value="<?= eReport($reportSearch) ?>">
+                    <input type="hidden" name="report_status" value="<?= eReport($reportStatus) ?>">
+                    <label for="review_search">Recherche</label>
+                    <input id="review_search" name="review_search" type="search" maxlength="100" value="<?= eReport($reviewSearch) ?>" placeholder="Titre, auteur, offre...">
+                    <label for="review_status">Statut</label>
+                    <select id="review_status" name="review_status">
+                        <option value="">Tous</option>
+                        <option value="publie" <?= $reviewStatus === 'publie' ? 'selected' : '' ?>>Publie</option>
+                        <option value="masque" <?= $reviewStatus === 'masque' ? 'selected' : '' ?>>Masque</option>
+                    </select>
+                    <button class="button secondary" type="submit">Filtrer</button>
+                    <button class="button neutral" type="submit" name="export" value="reviews">Exporter CSV</button>
+                    <?php if ($reviewSearch !== '' || $reviewStatus !== ''): ?>
+                        <a class="button neutral" href="signalements.php">Effacer</a>
+                    <?php endif; ?>
+                </form>
+            </div>
             <?php if (!$reviews): ?>
-                <article class="card"><p>Aucun avis enregistre.</p></article>
+                <article class="card"><p>Aucun avis ne correspond aux criteres de recherche.</p></article>
             <?php else: ?>
                 <?php foreach ($reviews as $review): ?>
                     <article class="card" style="margin-bottom:20px;padding:24px;">
@@ -366,6 +572,9 @@ function eReport(mixed $value): string
                                 <p class="subtitle">Compte de l’auteur déjà bloqué.</p>
                             <?php else: ?>
                                 <p class="subtitle">Aucun compte utilisateur blocable n’est associé à cet auteur.</p>
+                            <?php endif; ?>
+                            <?php if ((int) ($review['auteur_id'] ?? 0) > 0): ?>
+                                <a class="button secondary" href="fiche_utilisateur.php?user_id=<?= (int) $review['auteur_id'] ?>" target="_blank" rel="noopener">Exporter la fiche PDF</a>
                             <?php endif; ?>
                             <form method="post" onsubmit="return confirm('Supprimer définitivement cet avis, ses commentaires, réactions et signalements ?');">
                                 <input type="hidden" name="csrf_token" value="<?= eReport($_SESSION['csrf_token']) ?>">
