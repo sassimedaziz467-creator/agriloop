@@ -50,25 +50,7 @@ function eOffers(mixed $value): string
     </header>
 
     <div class="fo-layout">
-        <aside class="fo-sidebar" aria-label="Menu utilisateur">
-            <p>ESPACE UTILISATEUR</p>
-            <a href="index.php">Accueil</a>
-            <a href="views/frontoffice/association.php">Associations</a>
-            <a href="views/frontoffice/don.php">Dons</a>
-            <a class="active" href="offres.php" aria-current="page">Offres</a>
-            <a href="avis.php">Avis</a>
-            <a href="signalement.php">Signaler un avis</a>
-            <?php if ($currentUser): ?>
-                <?php if (($currentUser['role'] ?? '') === 'administrateur'): ?>
-                    <a href="views/backoffice/dashboard.php">Back-office</a>
-                <?php endif; ?>
-                <a href="views/frontoffice/profil.php">Mon profil</a>
-                <a href="views/frontoffice/logout.php">Deconnexion</a>
-            <?php else: ?>
-                <a href="views/frontoffice/register.php">Inscription</a>
-                <a href="views/frontoffice/login.php">Connexion</a>
-            <?php endif; ?>
-        </aside>
+        <?php require __DIR__ . '/views/frontoffice/_sidebar.php'; ?>
     <main class="content fo-main">
         <div class="page-heading">
             <div>
