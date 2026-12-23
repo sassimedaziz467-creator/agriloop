@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 final class config
@@ -35,3 +34,12 @@ final class config
         return self::$pdo;
     }
 }
+
+return [
+    'database' => [
+        'host' => getenv('AGRILOOP_DB_HOST') ?: '127.0.0.1',
+        'name' => getenv('AGRILOOP_DB_NAME') ?: 'agriloop',
+        'user' => getenv('AGRILOOP_DB_USER') ?: 'root',
+        'password' => getenv('AGRILOOP_DB_PASSWORD') ?: '',
+    ],
+];

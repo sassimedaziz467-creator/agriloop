@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <!-- Metadonnées et feuille de style commune front-office. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-template-text="AgriLoop — {{TITLE}}">Ajouter une parcelle | AgriLoop</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="template.css?v=20261205c">
+</head>
+<body>
+  <!-- Navigation principale. -->
+  <div class="app-shell">
+    <header class="portal-header">
+      <a class="brand" href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles" aria-label="AgriLoop, accueil">
+        <img class="brand-mark" src="http://localhost/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261222d" alt=""><span>AgriLoop</span>
+      </a>
+      <nav class="portal-nav" aria-label="Navigation du projet">
+        <a href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles">Mes parcelles</a>
+        <a href="ajouter-parcelle.html" data-app-route="parcelle.create" aria-current="page">Ajouter une parcelle</a>
+        <a href="saisir-consommation-eau.html" data-app-route="consommations">Consommation d’eau</a>
+      </nav>
+    </header>
+    <aside class="sidebar">
+      <p class="sidebar-label">ESPACE AGRICOLE</p>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <a href="http://localhost/agriloop/index.php?route=parcelles" data-app-route="parcelles"><span class="nav-icon" aria-hidden="true">▦</span>Mes parcelles</a>
+        <a href="ajouter-parcelle.html" data-app-route="parcelle.create" aria-current="page"><span class="nav-icon" aria-hidden="true">＋</span>Ajouter une parcelle</a>
+        <a href="saisir-consommation-eau.html" data-app-route="consommations"><span class="nav-icon" aria-hidden="true">◒</span>Consommation d’eau</a>
+      </nav>
+      <figure class="sidebar-illustration" aria-hidden="true">
+        <img src="http://localhost/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="">
+      </figure>
+      <div class="sidebar-footer">Agriculture durable</div>
+    </aside>
+    <main class="app-main page-parcelle">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="hero-kicker">Gestion agricole</p>
+          <h1 data-template-text="{{TITLE}}">Ajouter une parcelle</h1>
+          <p class="hero-subtitle">Définissez les caractéristiques de votre parcelle pour suivre son irrigation et sa consommation.</p>
+        </div>
+      </section>
+      <div class="page-panel">
+        <div class="workspace-grid">
+        <section class="content-card">
+          <div class="card-heading">
+            <div><h2>Informations de la parcelle</h2><p>Les champs marqués d’un astérisque sont obligatoires.</p></div>
+          </div>
+          <!--{{FORM_ERROR}}-->
+          <form action="http://localhost/agriloop/index.php?route=parcelle.create" method="post" novalidate>
+      <input type="hidden" name="_csrf_token" value="{{CSRF_TOKEN}}">
+      <!--{{ID_FIELD}}-->
+      <div class="form-grid">
+        <div class="field">
+          <label for="nom">Nom <span aria-hidden="true">*</span></label>
+          <input id="nom" name="nom" type="text" value="" data-template-value="{{NOM}}">
+          <!--{{NOM_ERROR}}-->
+        </div>
+        <div class="field">
+          <label for="culture">Culture <span aria-hidden="true">*</span></label>
+          <select id="culture" name="culture" data-template-value="{{CULTURE}}">
+            <option value="" disabled>Choisir...</option>
+            <option value="cereales">Céréales</option>
+            <option value="legumes">Légumes</option>
+            <option value="fruits">Fruits</option>
+            <option value="autre">Autre</option>
+          </select>
+          <!--{{CULTURE_ERROR}}-->
+        </div>
+        <div class="field">
+          <label for="superficie_ha">Superficie (ha) <span aria-hidden="true">*</span></label>
+          <input id="superficie_ha" name="superficie_ha" type="number" value="" data-template-value="{{SUPERFICIE}}">
+          <!--{{SUPERFICIE_ERROR}}-->
+        </div>
+        <div class="field">
+          <label for="localisation">Localisation <span aria-hidden="true">*</span></label>
+          <div class="location-input-row">
+            <input id="localisation" name="localisation" type="text" value="" data-template-value="{{LOCALISATION}}">
+            <button class="map-toggle" type="button" data-map-toggle aria-expanded="false" aria-controls="parcel-map-panel" aria-label="Ouvrir la carte pour localiser et mesurer la parcelle" title="Localiser et mesurer sur la carte">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+            </button>
+          </div>
+          <!--{{LOCALISATION_ERROR}}-->
+        </div>
+        <div class="field">
+          <label for="mode_irrigation">Mode d’irrigation <span aria-hidden="true">*</span></label>
+          <select id="mode_irrigation" name="mode_irrigation" data-template-value="{{IRRIGATION}}">
+            <option value="" disabled>Choisir...</option>
+            <option value="goutte-a-goutte">Goutte-à-goutte</option>
+            <option value="aspersion">Aspersion</option>
+            <option value="gravitaire">Gravitaire</option>
+            <option value="autre">Autre</option>
+          </select>
+          <!--{{IRRIGATION_ERROR}}-->
+        </div>
+        <div class="field field-full">
+          <label for="budget_eau_m3_ha_mois">Objectif mensuel d’eau (m³/ha) <span class="field-optional">optionnel</span></label>
+          <input id="budget_eau_m3_ha_mois" name="budget_eau_m3_ha_mois" type="number" min="0.01" step="0.01" placeholder="Référence locale, par exemple 120" value="" data-template-value="{{WATER_BUDGET}}">
+          <span class="form-help">Saisissez la recommandation locale pour cette culture. Le budget total sera calculé selon la superficie.</span>
+          <span class="form-help water-budget-preview" data-water-budget-preview aria-live="polite">Renseignez l’objectif et la superficie pour estimer le budget mensuel de la parcelle.</span>
+          <!--{{WATER_BUDGET_ERROR}}-->
+        </div>
+      </div>
+      <input type="hidden" id="limites_geojson" name="limites_geojson" value="" data-template-value="{{BOUNDARY}}">
+      <div class="form-actions">
+        <button class="submit-button" type="submit">Enregistrer</button>
+        <a class="cancel-link" href="http://localhost/agriloop/index.php?route=parcelles">Annuler</a>
+      </div>
+          </form>
+        </section>
+        <section class="parcel-map-panel" id="parcel-map-panel" data-map-panel hidden aria-labelledby="parcel-map-title">
+          <div class="parcel-map-heading">
+            <div>
+              <h3 id="parcel-map-title">Localiser et mesurer la parcelle</h3>
+              <p>Recherchez une adresse, puis cliquez sur la carte pour tracer le contour.</p>
+            </div>
+            <button class="map-close" type="button" data-map-close aria-label="Fermer la carte">×</button>
+          </div>
+          <div class="parcel-map-toolbar">
+            <button class="map-action map-search" type="button" data-map-search>⌕ Rechercher le lieu</button>
+            <button class="map-action" type="button" data-map-undo disabled>Annuler le dernier point</button>
+            <button class="map-action map-clear" type="button" data-map-clear>Effacer le tracé</button>
+          </div>
+          <div class="parcel-map-canvas" data-parcel-map role="application" aria-label="Carte interactive pour tracer les limites de la parcelle"></div>
+          <p class="parcel-map-status" data-map-status role="status" aria-live="polite">Cliquez sur la carte pour ajouter les sommets de la parcelle.</p>
+          <!--{{BOUNDARY_ERROR}}-->
+          <p class="parcel-map-attribution">Carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>. La recherche d’adresse utilise OpenStreetMap Nominatim.</p>
+        </section>
+        <aside class="parcel-preview-card" data-map-placeholder data-parcel-preview aria-labelledby="parcel-preview-title">
+          <div class="parcel-preview-header">
+            <span class="parcel-preview-kicker">APERÇU EN DIRECT</span>
+            <span class="parcel-preview-icon" aria-hidden="true">▦</span>
+          </div>
+          <h2 id="parcel-preview-title">Votre parcelle en bref</h2>
+          <p class="parcel-preview-intro">Le résumé se met à jour pendant que vous complétez le formulaire.</p>
+          <div class="parcel-preview-progress-label">
+            <span>Informations renseignées</span>
+            <strong data-preview-completion>0 / 5</strong>
+          </div>
+          <progress class="parcel-preview-progress" data-preview-progress max="5" value="0" aria-label="Informations obligatoires renseignées"></progress>
+          <dl class="parcel-preview-grid">
+            <div><dt>Nom</dt><dd data-preview-name>À renseigner</dd></div>
+            <div><dt>Culture</dt><dd data-preview-culture>À choisir</dd></div>
+            <div><dt>Superficie</dt><dd data-preview-area>À mesurer</dd></div>
+            <div><dt>Irrigation</dt><dd data-preview-irrigation>À choisir</dd></div>
+            <div><dt>Budget mensuel estimé</dt><dd data-preview-water>À estimer</dd></div>
+            <div class="parcel-preview-location"><dt>Localisation</dt><dd data-preview-location>À préciser</dd></div>
+          </dl>
+          <div class="parcel-preview-tip">
+            <strong>Conseil de suivi</strong>
+            <p data-preview-tip aria-live="polite">Tracez les limites sur la carte pour calculer automatiquement la superficie.</p>
+          </div>
+        </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="../parcel-map.js"></script>
+  <script src="../form-validation.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <!-- Metadonnées et feuille de style dédiée au back-office. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriLoop — Consommations d’eau</title>
+  <link rel="stylesheet" href="backoffice.css?v=20261205c">
+</head>
+<body>
+  <!-- Structure séparée du tableau de bord consommation d'eau. -->
+  <div class="bo-shell">
+    <header class="bo-portal-header">
+      <a class="bo-brand" href="http://localhost/agriloop/index.php?route=backoffice.parcelles" aria-label="AgriLoop, parcelles">
+        <img class="bo-brand-mark" src="http://localhost/agriloop/views/frontoffice/assets/agriloop-mark.svg?v=20261222d" alt=""><span>AgriLoop</span>
+      </a>
+      <nav class="bo-portal-nav" aria-label="Navigation du projet">
+        <a href="http://localhost/agriloop/index.php?route=backoffice.parcelles">Parcelles</a>
+        <a href="http://localhost/agriloop/index.php?route=backoffice.parcelle.create">Nouvelle parcelle</a>
+        <a href="http://localhost/agriloop/index.php?route=backoffice.consommations" aria-current="page">Consommations d’eau</a>
+      </nav>
+    </header>
+    <aside class="bo-sidebar">
+      <p class="bo-sidebar-label">ESPACE DE GESTION</p>
+      <nav class="bo-nav" aria-label="Navigation de gestion">
+        <a href="http://localhost/agriloop/index.php?route=backoffice.parcelles">▦ Parcelles</a>
+        <a href="http://localhost/agriloop/index.php?route=backoffice.parcelle.create">＋ Nouvelle parcelle</a>
+        <a href="http://localhost/agriloop/index.php?route=backoffice.consommations" aria-current="page">◒ Consommations d’eau</a>
+      </nav>
+      <figure class="bo-sidebar-illustration" aria-hidden="true">
+        <img src="http://localhost/agriloop/views/frontoffice/assets/farmer-harvest.svg" alt="">
+      </figure>
+    </aside>
+    <main class="bo-main">
+      <header class="bo-topbar">
+        <h1 class="bo-title" data-template-text="{{TITLE}}">Consommations d’eau</h1>
+        <span class="bo-breadcrumb">Pilotage / Consommations</span>
+      </header>
+      <!--{{FLASH_MESSAGE}}-->
+      <div class="bo-grid">
+        <section class="bo-card">
+          <div class="bo-card-header">
+            <div>
+              <h2>Nouvelle consommation</h2>
+              <p>Associez une parcelle, une date et un volume d’eau.</p>
+            </div>
+          </div>
+          <!--{{FORM_ERROR}}-->
+          <!--{{NO_PARCELLES}}-->
+          <form action="http://localhost/agriloop/index.php?route=backoffice.consommations" method="post" novalidate>
+            <input type="hidden" name="_csrf_token" value="{{CSRF_TOKEN}}">
+            <!--{{ID_FIELD}}-->
+            <div class="bo-form-grid">
+              <div class="bo-field">
+                <label for="parcelle">Parcelle <span aria-hidden="true">*</span></label>
+                <input id="parcelle" name="parcelle" type="text" list="parcelle-options" autocomplete="off" value="" data-template-value="{{PARCELLE}}"{{DISABLED}}>
+                <datalist id="parcelle-options">
+                  <!--{{PARCELLE_OPTIONS}}-->
+                </datalist>
+                <!--{{PARCELLE_ERROR}}-->
+              </div>
+              <div class="bo-field">
+                <label for="date_consommation">Date <span aria-hidden="true">*</span></label>
+                <input id="date_consommation" name="date_consommation" type="date" value="" data-template-value="{{DATE}}"{{DISABLED}}>
+                <!--{{DATE_ERROR}}-->
+              </div>
+              <div class="bo-field bo-field-full">
+                <label for="volume_m3">Volume d’eau (m³) <span aria-hidden="true">*</span></label>
+                <input id="volume_m3" name="volume_m3" type="number" value="" data-template-value="{{VOLUME}}"{{DISABLED}}>
+                <!--{{VOLUME_ERROR}}-->
+              </div>
+              <div class="bo-field bo-field-full">
+                <label for="remarque">Remarque</label>
+                <textarea id="remarque" name="remarque" data-template-value="{{REMARQUE}}"{{DISABLED}}></textarea>
+                <!--{{REMARQUE_ERROR}}-->
+              </div>
+            </div>
+            <div class="bo-actions">
+              <button class="bo-primary" type="submit"{{DISABLED}}>Enregistrer</button>
+              <button class="bo-secondary" type="reset"{{DISABLED}}>Réinitialiser</button>
+            </div>
+          </form>
+        </section>
+        <aside class="bo-card bo-aside bo-aside--water" data-water-pace-card>
+          <span class="bo-aside-kicker">RADAR D’IRRIGATION</span>
+          <div class="bo-aside-emblem" aria-hidden="true">↗</div>
+          <h3>Gardez le bon rythme.</h3>
+          <p>La tendance estime où votre consommation pourrait terminer le mois, selon les relevés et l’objectif de la parcelle.</p>
+          <div class="water-pace-panel">
+            <div class="water-pace-status-row">
+              <strong>Tendance de fin de mois</strong>
+              <span class="water-pace-status" data-pace-status>Choisissez une parcelle</span>
+            </div>
+            <div class="water-pace-meter" aria-hidden="true"><span data-pace-bar></span></div>
+            <div class="water-pace-metrics">
+              <div><span>Objectif du mois</span><strong data-pace-budget>—</strong></div>
+              <div><span>Déjà enregistré</span><strong data-pace-used>—</strong></div>
+              <div><span>Projection</span><strong data-pace-projection>—</strong></div>
+              <div><span>Marge moyenne / jour</span><strong data-pace-daily>—</strong></div>
+            </div>
+            <p class="water-pace-advice" data-pace-advice aria-live="polite">Choisissez une parcelle pour voir sa tendance hydrique.</p>
+          </div>
+          <span class="bo-aside-footnote">Estimation indicative, calculée à partir des volumes enregistrés.</span>
+        </aside>
+      </div>
+      <section class="bo-card bo-history bo-water-report">
+        <div class="bo-card-header">
+          <div>
+            <h2>Bilan hydrique de {{CURRENT_MONTH}}</h2>
+            <p>Volumes par parcelle, ramenés à la superficie cultivée.</p>
+          </div>
+        </div>
+        <div class="bo-water-report-stats" aria-label="Résumé du suivi hydrique">
+          <div class="bo-water-report-stat">
+            <span>Volume total ce mois</span>
+            <strong>{{MONTH_TOTAL}} m³</strong>
+          </div>
+          <div class="bo-water-report-stat">
+            <span>Hausses de plus de 20 %</span>
+            <strong>{{ALERT_COUNT}}</strong>
+          </div>
+          <div class="bo-water-report-stat">
+            <span>Parcelles au-dessus du budget</span>
+            <strong>{{BUDGET_ALERT_COUNT}}</strong>
+          </div>
+        </div>
+        <div class="bo-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Parcelle</th><th>Volume (m³)</th><th>Intensité (m³/ha)</th><th>Objectif mensuel</th><th>Suivi de l’objectif</th><th>Évolution vs {{PREVIOUS_MONTH}}</th></tr>
+            </thead>
+            <tbody>
+              <!--{{WATER_SUMMARY_ROWS}}-->
+              <!--{{WATER_SUMMARY_EMPTY}}-->
+            </tbody>
+          </table>
+        </div>
+        <p class="bo-form-help bo-water-report-note">Les objectifs sont ceux définis pour chaque parcelle à partir de références locales. Une hausse supérieure à 20 % par hectare par rapport au mois précédent est un signal complémentaire de suivi.</p>
+      </section>
+      <section class="bo-card bo-history">
+        <div class="bo-card-header">
+          <div>
+            <h2>Historique des consommations</h2>
+            <p>Gestion des opérations enregistrées.</p>
+          </div>
+        </div>
+        <div class="bo-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Parcelle</th><th>Date</th><th>Volume (m³)</th><th>Remarque</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              <!--{{CONSUMPTION_ROWS}}-->
+              <!--{{EMPTY_CONSUMMATIONS}}-->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="../form-validation.js"></script>
+</body>
+</html>
