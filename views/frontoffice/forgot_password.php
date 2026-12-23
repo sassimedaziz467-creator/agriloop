@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($utilisateur->issuePasswordReset($email, $tokenHash)) {
                 try {
-                    $baseUrl = getenv('AGRILOOP_BASE_URL') ?: 'http://localhost/agriloop-main';
+                    $baseUrl = getenv('AGRILOOP_BASE_URL') ?: 'http://localhost/agriloop';
                     $parts = parse_url($baseUrl);
                     if (!filter_var($baseUrl, FILTER_VALIDATE_URL)
                         || !is_array($parts)

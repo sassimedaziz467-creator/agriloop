@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS utilisateur (
     mot_de_passe VARCHAR(255) NOT NULL,
     telephone VARCHAR(30) NOT NULL,
     ville VARCHAR(100) NOT NULL,
+    profile_file_path VARCHAR(255) NULL,
     role ENUM('agriculteur', 'acheteur', 'administrateur') NOT NULL,
     actif BOOLEAN NOT NULL DEFAULT TRUE,
     password_reset_token_hash CHAR(64) NULL,
@@ -54,6 +55,13 @@ CREATE TABLE IF NOT EXISTS association (
     telephone VARCHAR(30) NOT NULL,
     email VARCHAR(180) NOT NULL,
     responsable VARCHAR(150) NOT NULL,
+    image_path VARCHAR(255) NULL,
+    produit_demande VARCHAR(100) NOT NULL DEFAULT '',
+    quantite_demandee_kg DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    capacite_kg DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    objectif_mensuel_kg DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    latitude DECIMAL(10,7) NULL,
+    longitude DECIMAL(10,7) NULL,
     statut ENUM('en_attente', 'active', 'inactive') NOT NULL DEFAULT 'en_attente',
     id_user INT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -160,9 +168,16 @@ CREATE TABLE IF NOT EXISTS signalement (
 CREATE TABLE IF NOT EXISTS don (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     quantite FLOAT NOT NULL,
+    produit VARCHAR(100) NOT NULL DEFAULT 'Non precise',
     date_retrait DATE NOT NULL,
+    date_consommation DATE NULL,
     remarque TEXT NULL,
-    statut ENUM('en_attente', 'confirme', 'annule') NOT NULL DEFAULT 'en_attente',
+    statut ENUM('en_attente', 'confirme', 'annule', 'expire', 'termine') NOT NULL DEFAULT 'en_attente',
+    rating_user_id INT UNSIGNED NULL,
+    rating_note TINYINT UNSIGNED NULL,
+    rating_created_at TIMESTAMP NULL DEFAULT NULL,
+    latitude DECIMAL(10,7) NULL,
+    longitude DECIMAL(10,7) NULL,
     id_association INT UNSIGNED NOT NULL,
     id_user INT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -172,7 +187,11 @@ CREATE TABLE IF NOT EXISTS don (
         ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_don_user
         FOREIGN KEY (id_user) REFERENCES utilisateur(id)
-        ON UPDATE CASCADE ON DELETE RESTRICT
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    KEY idx_don_rating_user (rating_user_id),
+    CONSTRAINT fk_don_rating_user_inline
+        FOREIGN KEY (rating_user_id) REFERENCES utilisateur(id)
+        ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 INSERT IGNORE INTO association (nom, domaine, ville, telephone, email, responsable)

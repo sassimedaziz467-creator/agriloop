@@ -21,8 +21,14 @@ try {
     }
 
     $pdo->exec($sql);
+    $parcelSql = file_get_contents(__DIR__ . '/../schema.sql');
+    if ($parcelSql === false) {
+        throw new RuntimeException('Impossible de lire schema.sql.');
+    }
+
+    $pdo->exec($parcelSql);
     echo "Base agriloop installee avec succes.\n";
-    echo "Tables: utilisateur, association, don, offre, avis, avis_commentaire, avis_reaction, signalement.\n";
+    echo "Tables: utilisateur, association, don, offre, avis, avis_commentaire, avis_reaction, signalement, parcelles, consommations_eau.\n";
 } catch (Throwable $exception) {
     fwrite(STDERR, 'Erreur: ' . $exception->getMessage() . PHP_EOL);
     exit(1);

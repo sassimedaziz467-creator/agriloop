@@ -125,7 +125,11 @@ function eOffer(mixed $value): string
             <p class="nav-title">Administration</p>
             <a class="admin-nav-link" href="dashboard.php">Tableau de bord</a>
             <a class="admin-nav-link" href="utilisateurs.php">Utilisateurs</a>
+            <a class="admin-nav-link" href="associations.php">Associations</a>
+            <a class="admin-nav-link" href="dons.php">Dons</a>
             <a class="admin-nav-link active" href="offres.php">Offres</a>
+            <a class="admin-nav-link" href="signalements.php">Avis et signalements</a>
+            <a class="admin-nav-link" href="../../index.php">Retour au site</a>
             <a class="admin-nav-link" href="../frontoffice/logout.php">Deconnexion</a>
         </nav>
     </aside>
