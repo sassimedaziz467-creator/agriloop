@@ -96,6 +96,23 @@ function nomUtilisateurAvis(array $user): string
     return trim((string) $user['prenom'] . ' ' . (string) $user['nom']);
 }
 
+function auteurEstBloque(PDO $pdo, int $userId, ?int $authorId): bool
+{
+    if ($authorId === null || $authorId <= 0) {
+        return false;
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT 1 FROM utilisateur_blocage
+         WHERE idUtilisateur = :user_id AND idUtilisateurBloque = :blocked_user_id'
+    );
+    $stmt->execute([
+        'user_id' => $userId,
+        'blocked_user_id' => $authorId,
+    ]);
+    return $stmt->fetchColumn() !== false;
+}
+
 function obtenirEtatAvis(PDO $pdo): array
 {
     if (empty($_SESSION['csrf_token'])) {
@@ -120,6 +137,41 @@ function obtenirEtatAvis(PDO $pdo): array
     }
     $isAdmin = $currentUser !== null && $currentUser['isAdmin'];
 
+    $blockedUsers = [];
+    $blockedUserIds = [];
+    if ($currentUser !== null) {
+        $blockedStmt = $pdo->prepare(
+            'SELECT u.id, u.nom, u.prenom
+             FROM utilisateur_blocage b
+             INNER JOIN utilisateur u ON u.id = b.idUtilisateurBloque
+             WHERE b.idUtilisateur = :user_id
+             ORDER BY u.prenom ASC, u.nom ASC'
+        );
+        $blockedStmt->execute(['user_id' => $currentUser['id']]);
+        foreach ($blockedStmt->fetchAll() as $blockedUser) {
+            $blockedId = (int) $blockedUser['id'];
+            $blockedUserIds[$blockedId] = true;
+            $blockedUsers[] = [
+                'id' => $blockedId,
+                'name' => nomUtilisateurAvis($blockedUser),
+            ];
+        }
+    }
+
+    $savedReviewIds = [];
+    if ($currentUser !== null) {
+        $savedStmt = $pdo->prepare(
+            'SELECT idAvis FROM avis_enregistre
+             WHERE idUtilisateur = :user_id
+             ORDER BY created_at DESC, idAvis DESC'
+        );
+        $savedStmt->execute(['user_id' => $currentUser['id']]);
+        $savedReviewIds = array_map(
+            static fn(mixed $reviewId): string => (string) $reviewId,
+            $savedStmt->fetchAll(PDO::FETCH_COLUMN)
+        );
+    }
+
     $offers = $pdo->query(
         'SELECT id, nom FROM offre WHERE actif = 1 ORDER BY nom ASC'
     )->fetchAll();
@@ -136,14 +188,29 @@ function obtenirEtatAvis(PDO $pdo): array
          ORDER BY a.date_avis DESC, a.id DESC"
     )->fetchAll();
 
+    $reviews = array_values(array_filter(
+        $reviews,
+        static fn(array $review): bool => !isset($blockedUserIds[(int) ($review['id_auteur'] ?? 0)])
+    ));
     $reviewIds = array_map(static fn(array $review): int => (int) $review['id'], $reviews);
     $reviewMap = [];
     foreach ($reviews as $review) {
         $id = (int) $review['id'];
+        $authorId = (int) ($review['id_auteur'] ?? 0);
         $reviewMap[$id] = [
             'id' => (string) $id,
             'canEdit' => $currentUser !== null
                 && ($isAdmin || (int) $review['id_auteur'] === $currentUser['id']),
+            'canReport' => $currentUser !== null
+                && (int) $review['id_auteur'] !== $currentUser['id'],
+            'canBlock' => $currentUser !== null
+                && $authorId > 0
+                && $authorId !== $currentUser['id'],
+            'blockUserId' => $currentUser !== null
+                && $authorId > 0
+                && $authorId !== $currentUser['id']
+                ? $authorId
+                : null,
             'auteur' => (string) $review['auteur'],
             'offre' => (string) $review['offre'],
             'offreId' => (int) $review['offre_id'],
@@ -207,7 +274,8 @@ function obtenirEtatAvis(PDO $pdo): array
         )->fetchAll();
         foreach ($comments as $comment) {
             $id = (int) $comment['idAvis'];
-            if (isset($reviewMap[$id])) {
+            if (isset($reviewMap[$id])
+                && !isset($blockedUserIds[(int) ($comment['id_auteur'] ?? 0)])) {
                 $reviewMap[$id]['comments'][] = [
                     'id' => (int) $comment['id'],
                     'auteur' => (string) $comment['auteur'],
@@ -221,7 +289,7 @@ function obtenirEtatAvis(PDO $pdo): array
 
     $reports = [];
     if ($currentUser !== null) {
-        $reportSql = "SELECT s.id, s.idAvis, s.motif, s.description, s.statut,
+        $reportSql = "SELECT s.id, s.idAvis, s.idAuteur, s.motif, s.description, s.statut,
                              s.date_signalement, a.titre AS avis_titre
                       FROM signalement s
                       INNER JOIN avis a ON a.id = s.idAvis";
@@ -237,6 +305,7 @@ function obtenirEtatAvis(PDO $pdo): array
             $reports[] = [
                 'id' => (int) $report['id'],
                 'reviewId' => (int) $report['idAvis'],
+                'reporterId' => (int) ($report['idAuteur'] ?? 0),
                 'title' => (string) $report['avis_titre'],
                 'motif' => (string) $report['motif'],
                 'description' => (string) $report['description'],
@@ -253,6 +322,8 @@ function obtenirEtatAvis(PDO $pdo): array
         'authenticated' => $currentUser !== null,
         'user' => $currentUser,
         'reports' => $reports,
+        'blockedUsers' => $blockedUsers,
+        'savedReviewIds' => $savedReviewIds,
         'offers' => array_map(
             static fn(array $offer): array => [
                 'id' => (int) $offer['id'],
@@ -464,6 +535,83 @@ try {
     $user = utilisateurConnecte($pdo);
     $action = (string) ($data['action'] ?? '');
 
+    if ($action === 'block_user' || $action === 'unblock_user') {
+        $blockedUserId = entierAvis($data['userId'] ?? null, 1, PHP_INT_MAX);
+        if ($blockedUserId === null || $blockedUserId === (int) $user['id']) {
+            repondreAvis(422, ['success' => false, 'error' => 'Utilisateur a bloquer invalide.']);
+        }
+        $targetUser = $pdo->prepare('SELECT id FROM utilisateur WHERE id = :id');
+        $targetUser->execute(['id' => $blockedUserId]);
+        if (!$targetUser->fetchColumn()) {
+            repondreAvis(404, ['success' => false, 'error' => 'Cet utilisateur est introuvable.']);
+        }
+
+        if ($action === 'block_user') {
+            $stmt = $pdo->prepare(
+                'INSERT INTO utilisateur_blocage (idUtilisateur, idUtilisateurBloque)
+                 VALUES (:user_id, :blocked_user_id)
+                 ON DUPLICATE KEY UPDATE created_at = created_at'
+            );
+            $stmt->execute([
+                'user_id' => $user['id'],
+                'blocked_user_id' => $blockedUserId,
+            ]);
+        } else {
+            $stmt = $pdo->prepare(
+                'DELETE FROM utilisateur_blocage
+                 WHERE idUtilisateur = :user_id AND idUtilisateurBloque = :blocked_user_id'
+            );
+            $stmt->execute([
+                'user_id' => $user['id'],
+                'blocked_user_id' => $blockedUserId,
+            ]);
+        }
+        repondreAvis(200, ['success' => true]);
+    }
+
+    if ($action === 'save_review' || $action === 'unsave_review') {
+        $reviewId = entierAvis($data['reviewId'] ?? null, 1, PHP_INT_MAX);
+        if ($reviewId === null) {
+            repondreAvis(422, ['success' => false, 'error' => 'Avis invalide.']);
+        }
+
+        if ($action === 'save_review') {
+            $review = $pdo->prepare(
+                "SELECT idAuteur FROM avis WHERE id = :id AND statut = 'publie'"
+            );
+            $review->execute(['id' => $reviewId]);
+            $reviewData = $review->fetch();
+            if (!$reviewData) {
+                repondreAvis(404, ['success' => false, 'error' => 'Cet avis n’est pas disponible.']);
+            }
+            if (auteurEstBloque($pdo, (int) $user['id'], $reviewData['idAuteur'] === null
+                ? null
+                : (int) $reviewData['idAuteur'])) {
+                repondreAvis(403, ['success' => false, 'error' => 'Vous avez bloque l’auteur de cet avis.']);
+            }
+
+            $stmt = $pdo->prepare(
+                'INSERT INTO avis_enregistre (idUtilisateur, idAvis)
+                 VALUES (:user_id, :review_id)
+                 ON DUPLICATE KEY UPDATE created_at = created_at'
+            );
+            $stmt->execute([
+                'user_id' => $user['id'],
+                'review_id' => $reviewId,
+            ]);
+        } else {
+            $stmt = $pdo->prepare(
+                'DELETE FROM avis_enregistre
+                 WHERE idUtilisateur = :user_id AND idAvis = :review_id'
+            );
+            $stmt->execute([
+                'user_id' => $user['id'],
+                'review_id' => $reviewId,
+            ]);
+        }
+        repondreAvis(200, ['success' => true]);
+    }
+
     if ($action === 'create_review') {
         $offerId = entierAvis($data['offerId'] ?? null, 1, PHP_INT_MAX);
         $title = texteAvis($data['titre'] ?? '', 150);
@@ -583,10 +731,16 @@ try {
         if ($reviewId === null || $text === '') {
             repondreAvis(422, ['success' => false, 'error' => 'Le commentaire est invalide.']);
         }
-        $review = $pdo->prepare("SELECT id FROM avis WHERE id = :id AND statut = 'publie'");
+        $review = $pdo->prepare("SELECT id, idAuteur FROM avis WHERE id = :id AND statut = 'publie'");
         $review->execute(['id' => $reviewId]);
-        if (!$review->fetchColumn()) {
+        $reviewData = $review->fetch();
+        if (!$reviewData) {
             repondreAvis(404, ['success' => false, 'error' => 'Cet avis est introuvable.']);
+        }
+        if (auteurEstBloque($pdo, (int) $user['id'], $reviewData['idAuteur'] === null
+            ? null
+            : (int) $reviewData['idAuteur'])) {
+            repondreAvis(403, ['success' => false, 'error' => 'Vous avez bloque l’auteur de ce contenu.']);
         }
         $stmt = $pdo->prepare(
             'INSERT INTO avis_commentaire (idAvis, idAuteur, texte, auteur_affiche)
@@ -644,10 +798,16 @@ try {
         if ($reviewId === null || !in_array($type, ['like', 'up', 'down'], true)) {
             repondreAvis(422, ['success' => false, 'error' => 'Reaction invalide.']);
         }
-        $review = $pdo->prepare("SELECT id FROM avis WHERE id = :id AND statut = 'publie'");
+        $review = $pdo->prepare("SELECT id, idAuteur FROM avis WHERE id = :id AND statut = 'publie'");
         $review->execute(['id' => $reviewId]);
-        if (!$review->fetchColumn()) {
+        $reviewData = $review->fetch();
+        if (!$reviewData) {
             repondreAvis(404, ['success' => false, 'error' => 'Cet avis est introuvable.']);
+        }
+        if (auteurEstBloque($pdo, (int) $user['id'], $reviewData['idAuteur'] === null
+            ? null
+            : (int) $reviewData['idAuteur'])) {
+            repondreAvis(403, ['success' => false, 'error' => 'Vous avez bloque l’auteur de ce contenu.']);
         }
         if ($type === 'like') {
             $sql = 'INSERT INTO avis_reaction (idAvis, idAuteur, aime, vote)
@@ -680,23 +840,57 @@ try {
             || mb_strlen($description) < 3) {
             repondreAvis(422, ['success' => false, 'error' => 'Completez correctement tous les champs du signalement.']);
         }
-        $review = $pdo->prepare("SELECT id FROM avis WHERE id = :id AND statut = 'publie'");
-        $review->execute(['id' => $reviewId]);
-        if (!$review->fetchColumn()) {
-            repondreAvis(404, ['success' => false, 'error' => 'Cet avis est introuvable.']);
+        $pdo->beginTransaction();
+        try {
+            $review = $pdo->prepare(
+                "SELECT id, idAuteur FROM avis WHERE id = :id AND statut = 'publie' FOR UPDATE"
+            );
+            $review->execute(['id' => $reviewId]);
+            $reviewData = $review->fetch();
+            if (!$reviewData) {
+                $pdo->rollBack();
+                repondreAvis(404, ['success' => false, 'error' => 'Cet avis est introuvable.']);
+            }
+            if ((int) ($reviewData['idAuteur'] ?? 0) === (int) $user['id']) {
+                $pdo->rollBack();
+                repondreAvis(403, ['success' => false, 'error' => 'Vous ne pouvez pas signaler votre propre avis.']);
+            }
+            if (auteurEstBloque($pdo, (int) $user['id'], $reviewData['idAuteur'] === null
+                ? null
+                : (int) $reviewData['idAuteur'])) {
+                $pdo->rollBack();
+                repondreAvis(403, ['success' => false, 'error' => 'Vous avez bloque l’auteur de cet avis.']);
+            }
+            $existingReport = $pdo->prepare(
+                'SELECT id FROM signalement WHERE idAvis = :review_id AND idAuteur = :user_id LIMIT 1'
+            );
+            $existingReport->execute([
+                'review_id' => $reviewId,
+                'user_id' => $user['id'],
+            ]);
+            if ($existingReport->fetchColumn()) {
+                $pdo->rollBack();
+                repondreAvis(409, ['success' => false, 'error' => 'Vous avez déjà signalé cet avis.']);
+            }
+            $stmt = $pdo->prepare(
+                "INSERT INTO signalement
+                 (motif, description, auteur, date_signalement, statut, idAvis, idAuteur)
+                 VALUES (:motif, :description, :author, CURRENT_DATE, 'attente', :review_id, :user_id)"
+            );
+            $stmt->execute([
+                'motif' => $reason,
+                'description' => $description,
+                'author' => nomUtilisateurAvis($user),
+                'review_id' => $reviewId,
+                'user_id' => $user['id'],
+            ]);
+            $pdo->commit();
+        } catch (PDOException $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
         }
-        $stmt = $pdo->prepare(
-            "INSERT INTO signalement
-             (motif, description, auteur, date_signalement, statut, idAvis, idAuteur)
-             VALUES (:motif, :description, :author, CURRENT_DATE, 'attente', :review_id, :user_id)"
-        );
-        $stmt->execute([
-            'motif' => $reason,
-            'description' => $description,
-            'author' => nomUtilisateurAvis($user),
-            'review_id' => $reviewId,
-            'user_id' => $user['id'],
-        ]);
         repondreAvis(201, ['success' => true]);
     }
 

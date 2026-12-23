@@ -1,6 +1,7 @@
-.temp/
 .DS_Store
-/node_modules
-/.cache
-/.publish
-/dist
+Thumbs.db
+.vscode/
+*.log
+node_modules/
+views/assets/freshcart-v1.0.0/node_modules/
+vendor/
