@@ -58,18 +58,7 @@ function eEcoRanking(mixed $value): string
         </nav>
     </header>
     <div class="fo-layout">
-        <aside class="fo-sidebar" aria-label="Menu utilisateur">
-            <p>ESPACE UTILISATEUR</p>
-            <a href="../../index.php">Accueil</a>
-            <a href="association.php">Associations</a>
-            <a href="don.php">Dons</a>
-            <a class="active" href="classement-eco.php">Classement écologique</a>
-            <?php if ($currentUser): ?>
-                <a href="profil.php">Mon profil</a>
-            <?php else: ?>
-                <a href="login.php">Connexion</a>
-            <?php endif; ?>
-        </aside>
+        <?php require __DIR__ . '/_sidebar.php'; ?>
         <main class="content fo-main eco-main">
             <section class="eco-hero">
                 <div class="eco-hero-copy">

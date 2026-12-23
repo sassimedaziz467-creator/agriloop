@@ -58,14 +58,7 @@ function eRegister(mixed $value): string
         <nav class="main-nav"><a href="../../index.php">Accueil</a><a href="login.php">Connexion</a></nav>
     </header>
     <div class="fo-layout">
-        <aside class="fo-sidebar" aria-label="Menu utilisateur">
-            <p>ESPACE UTILISATEUR</p>
-            <a href="../../index.php">Accueil</a>
-            <a href="association.php">Associations</a>
-            <a href="don.php">Dons</a>
-            <a class="active" href="register.php">Inscription</a>
-            <a href="login.php">Connexion</a>
-        </aside>
+        <?php require __DIR__ . '/_sidebar.php'; ?>
         <main class="content fo-main">
         <div class="page-heading">
             <div><p class="eyebrow">Compte utilisateur</p><h1>Creer un compte</h1><p class="subtitle">Choisissez entre agriculteur ou acheteur.</p></div>

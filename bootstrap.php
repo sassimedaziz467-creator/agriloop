@@ -6,21 +6,22 @@ define('APP_ROOT', __DIR__);
 define('APP_BOOTSTRAPPED', true);
 require_once APP_ROOT . '/database.php';
 
-ini_set('session.use_strict_mode', '1');
-ini_set('session.use_only_cookies', '1');
-ini_set('session.use_trans_sid', '0');
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
 
-// La session utilise uniquement un cookie sécurisé selon le protocole HTTP/HTTPS.
-$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off';
-$cookiePath = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => $cookiePath === '/' ? '/' : $cookiePath,
-    'secure' => $isHttps,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
+    $isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off';
+    $cookiePath = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => $cookiePath === '/' ? '/' : $cookiePath,
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
 
 // Expire la session après 30 minutes d'inactivité.
 if (isset($_SESSION['last_activity']) && time() - (int) $_SESSION['last_activity'] > 1800) {

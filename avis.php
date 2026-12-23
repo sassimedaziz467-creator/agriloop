@@ -41,20 +41,7 @@ function eAvis(mixed $value): string
       </nav>
     </header>
     <div class="fo-layout">
-      <aside class="fo-sidebar" aria-label="Menu utilisateur">
-        <p>ESPACE UTILISATEUR</p>
-        <a href="index.php">Accueil</a>
-        <a href="offres.php">Offres</a>
-        <a class="active" href="avis.php">Avis</a>
-        <a href="signalement.php">Signaler un avis</a>
-        <?php if ($currentUser): ?>
-          <a href="views/frontoffice/profil.php">Mon profil</a>
-          <a href="views/frontoffice/logout.php">Deconnexion</a>
-        <?php else: ?>
-          <a href="views/frontoffice/register.php">Inscription</a>
-          <a href="views/frontoffice/login.php">Connexion</a>
-        <?php endif; ?>
-      </aside>
+<?php require __DIR__ . '/views/frontoffice/_sidebar.php'; ?>
       <main class="content fo-main">
     <div class="page-heading">
       <div>

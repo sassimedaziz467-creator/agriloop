@@ -117,21 +117,7 @@ function eProfil(mixed $value): string
         </nav>
     </header>
     <div class="fo-layout">
-        <aside class="fo-sidebar" aria-label="Menu utilisateur">
-            <p>ESPACE UTILISATEUR</p>
-            <a href="../../index.php">Accueil</a>
-            <a href="association.php">Associations</a>
-            <a href="don.php">Dons</a>
-            <?php if (($user['role'] ?? '') === 'acheteur'): ?>
-                <a href="../backoffice/associations-acheteur.php">Mes associations</a>
-            <?php elseif (($user['role'] ?? '') === 'agriculteur'): ?>
-                <a href="../backoffice/dons-agriculteur.php">Mes dons</a>
-            <?php endif; ?>
-            <a class="active" href="profil.php">Mon profil</a>
-            <?php if (($_SESSION['user']['role'] ?? '') === 'administrateur'): ?>
-                <a href="../backoffice/dashboard.php">Back-office</a>
-            <?php endif; ?>
-        </aside>
+        <?php require __DIR__ . '/_sidebar.php'; ?>
         <main class="content fo-main">
             <div class="page-heading"><div><p class="eyebrow">Compte personnel</p><h1>Mon profil</h1><p class="subtitle">Consultez vos informations, mettez-les a jour et gerez votre compte.</p></div></div>
             <?php if ($flash): ?><div class="alert <?= eProfil($flash['type']) ?>" role="status"><?= eProfil($flash['message']) ?></div><?php endif; ?>

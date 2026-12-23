@@ -107,21 +107,7 @@ function eDon(mixed $value): string
     </header>
 
     <div class="fo-layout">
-        <aside class="fo-sidebar" aria-label="Menu utilisateur">
-            <p>ESPACE UTILISATEUR</p>
-            <a href="../../index.php">Accueil</a>
-            <a href="association.php">Associations</a>
-            <a class="active" href="don.php">Dons</a>
-            <?php if (($currentUser['role'] ?? '') === 'agriculteur'): ?>
-                <a href="../backoffice/dons-agriculteur.php">Mes dons</a>
-            <?php elseif (($currentUser['role'] ?? '') === 'acheteur'): ?>
-                <a href="../backoffice/associations-acheteur.php">Mes associations</a>
-            <?php elseif (($currentUser['role'] ?? '') === 'administrateur'): ?>
-                <a href="../backoffice/dashboard.php">Back-office</a>
-            <?php endif; ?>
-            <a href="register.php">Inscription</a>
-            <a href="login.php">Connexion</a>
-        </aside>
+        <?php require __DIR__ . '/_sidebar.php'; ?>
         <main class="content fo-main">
         <div class="page-heading">
             <div>

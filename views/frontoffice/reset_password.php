@@ -69,11 +69,7 @@ function eResetPassword(mixed $value): string
         <nav class="main-nav"><a href="../../index.php">Accueil</a><a href="login.php">Connexion</a></nav>
     </header>
     <div class="fo-layout">
-        <aside class="fo-sidebar" aria-label="Menu utilisateur">
-            <p>ESPACE UTILISATEUR</p>
-            <a href="../../index.php">Accueil</a>
-            <a href="login.php">Connexion</a>
-        </aside>
+        <?php require __DIR__ . '/_sidebar.php'; ?>
         <main class="content fo-main">
             <div class="page-heading">
                 <div><p class="eyebrow">Securite du compte</p><h1>Nouveau mot de passe</h1><p class="subtitle">Choisissez un mot de passe d'au moins 12 caracteres.</p></div>

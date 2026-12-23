@@ -78,7 +78,7 @@ $currentUser = $_SESSION['user'] ?? null;
     <title>AgriLoop | Accueil</title>
     <link rel="stylesheet" href="views/frontoffice/styles.css">
     <link rel="stylesheet" href="views/frontoffice/freshcart-template.css">
-    <link rel="stylesheet" href="views/frontoffice/agriloop-template.css">
+    <link rel="stylesheet" href="views/frontoffice/agriloop-template.css?v=20261223a">
 </head>
 <body>
 <div class="page page-wide">
@@ -102,31 +102,7 @@ $currentUser = $_SESSION['user'] ?? null;
         </nav>
     </header>
     <div class="fo-layout">
-        <aside class="fo-sidebar" aria-label="Menu utilisateur">
-            <p>ESPACE UTILISATEUR</p>
-            <a class="active" href="index.php">Accueil</a>
-            <a href="index.php?route=parcelles">Parcelles</a>
-            <a href="index.php?route=consommations">Consommations d'eau</a>
-            <a href="views/frontoffice/association.php">Associations</a>
-            <a href="views/frontoffice/don.php">Dons</a>
-            <a href="views/frontoffice/classement-eco.php">Classement écologique</a>
-            <?php if (($currentUser['role'] ?? '') === 'acheteur'): ?>
-                <a href="views/backoffice/associations-acheteur.php">Mes associations</a>
-            <?php elseif (($currentUser['role'] ?? '') === 'agriculteur'): ?>
-                <a href="views/backoffice/dons-agriculteur.php">Mes dons</a>
-            <?php endif; ?>
-            <a href="avis.php">Avis</a>
-            <?php if ($currentUser): ?>
-                <?php if (($currentUser['role'] ?? '') === 'administrateur'): ?>
-                    <a href="views/backoffice/dashboard.php">Back-office</a>
-                <?php endif; ?>
-                <a href="views/frontoffice/profil.php">Mon profil</a>
-                <a href="views/frontoffice/logout.php">Déconnexion</a>
-            <?php else: ?>
-                <a href="views/frontoffice/register.php">Inscription</a>
-                <a href="views/frontoffice/login.php">Connexion</a>
-            <?php endif; ?>
-        </aside>
+        <?php require __DIR__ . '/views/frontoffice/_sidebar.php'; ?>
         <main class="content fo-main">
             <div class="page-heading">
                 <div>
