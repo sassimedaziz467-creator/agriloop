@@ -1,80 +1,157 @@
 <?php
 declare(strict_types=1);
 
-// Chargement des fonctions communes et des contrôleurs MVC.
-require __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once APP_ROOT . '/controller/ParcelleController.php';
 require_once APP_ROOT . '/controller/ConsommationEauController.php';
 
-try {
-    // route définit la page demandée; parcelles est la route par défaut.
-    $route = $_GET['route'] ?? 'parcelles';
-    if (!is_string($route)) {
-        $route = '';
+$route = $_GET['route'] ?? null;
+if (is_string($route) && $route !== '') {
+    try {
+        switch ($route) {
+            case 'parcelles':
+                (new ParcelleController())->index();
+                break;
+            case 'parcelle.create':
+            case 'backoffice.parcelle.create':
+                (new ParcelleController())->create();
+                break;
+            case 'backoffice.parcelles':
+                (new ParcelleController())->index();
+                break;
+            case 'parcelle.edit':
+            case 'parcelle.delete':
+            case 'backoffice.parcelle.edit':
+            case 'backoffice.parcelle.delete':
+                $id = is_string($_GET['id'] ?? null) ? filter_var($_GET['id'], FILTER_VALIDATE_INT) : false;
+                if ($id === false || $id === null || $id < 1) {
+                    http_response_code(400);
+                    exit('Identifiant de parcelle invalide.');
+                }
+                $controller = new ParcelleController();
+                if (str_ends_with($route, '.edit')) {
+                    $controller->edit((int) $id);
+                } else {
+                    $controller->delete((int) $id);
+                }
+                break;
+            case 'consommations':
+            case 'backoffice.consommations':
+                (new ConsommationEauController())->index();
+                break;
+            case 'consommation.edit':
+            case 'consommation.delete':
+            case 'backoffice.consommation.edit':
+            case 'backoffice.consommation.delete':
+                $id = is_string($_GET['id'] ?? null) ? filter_var($_GET['id'], FILTER_VALIDATE_INT) : false;
+                if ($id === false || $id === null || $id < 1) {
+                    http_response_code(400);
+                    exit('Identifiant de consommation invalide.');
+                }
+                $controller = new ConsommationEauController();
+                if (str_ends_with($route, '.edit')) {
+                    $controller->edit((int) $id);
+                } else {
+                    $controller->delete((int) $id);
+                }
+                break;
+            default:
+                http_response_code(404);
+                exit('Page introuvable.');
+        }
+    } catch (Throwable $exception) {
+        error_log('[Agriloop] ' . get_class($exception) . ': ' . $exception->getMessage());
+        http_response_code(500);
+        echo 'Erreur technique. Vérifiez la base MySQL et la configuration de l’application.';
     }
-
-    switch ($route) {
-        // Routes du front-office pour consulter ou créer une parcelle.
-        case 'parcelles':
-            (new ParcelleController())->index();
-            break;
-        case 'parcelle.create':
-            (new ParcelleController())->create();
-            break;
-        // Routes du back-office pour gérer les parcelles.
-        case 'backoffice.parcelle.create':
-            (new ParcelleController())->create();
-            break;
-        case 'backoffice.parcelles':
-            (new ParcelleController())->index();
-            break;
-        case 'parcelle.edit':
-        case 'parcelle.delete':
-        case 'backoffice.parcelle.edit':
-        case 'backoffice.parcelle.delete':
-            $id = is_string($_GET['id'] ?? null)
-                ? filter_var($_GET['id'], FILTER_VALIDATE_INT)
-                : false;
-            if ($id === false || $id === null || $id < 1) {
-                http_response_code(400);
-                exit('Identifiant de parcelle invalide.');
-            }
-            $controller = new ParcelleController();
-            if ($route === 'parcelle.edit' || $route === 'backoffice.parcelle.edit') {
-                $controller->edit((int) $id);
-            } else {
-                $controller->delete((int) $id);
-            }
-            break;
-        case 'consommations':
-        case 'backoffice.consommations':
-            (new ConsommationEauController())->index();
-            break;
-        case 'consommation.edit':
-        case 'consommation.delete':
-        case 'backoffice.consommation.edit':
-        case 'backoffice.consommation.delete':
-            $id = is_string($_GET['id'] ?? null)
-                ? filter_var($_GET['id'], FILTER_VALIDATE_INT)
-                : false;
-            if ($id === false || $id === null || $id < 1) {
-                http_response_code(400);
-                exit('Identifiant de consommation invalide.');
-            }
-            $controller = new ConsommationEauController();
-            if ($route === 'consommation.edit' || $route === 'backoffice.consommation.edit') {
-                $controller->edit((int) $id);
-            } else {
-                $controller->delete((int) $id);
-            }
-            break;
-        default:
-            // Toute route inconnue affiche une réponse 404.
-            http_response_code(404);
-            exit('Page introuvable.');
-    }
-} catch (Throwable $exception) {
-    error_log('[Agriloop] ' . get_class($exception) . ': ' . $exception->getMessage());
-    http_response_code(500);
-    echo 'Erreur technique. Vérifiez la base MySQL et la configuration de l’application.';
+    exit;
 }
+
+require_once __DIR__ . '/config/session.php';
+$currentUser = $_SESSION['user'] ?? null;
+?>
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AgriLoop | Accueil</title>
+    <link rel="stylesheet" href="views/frontoffice/styles.css">
+    <link rel="stylesheet" href="views/frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="views/frontoffice/agriloop-template.css">
+</head>
+<body>
+<div class="page page-wide">
+    <header class="site-header">
+        <a class="brand" href="index.php"><span class="brand-mark"></span>AgriLoop</a>
+        <nav class="main-nav" aria-label="Navigation principale">
+            <a href="index.php" aria-current="page">Accueil</a>
+            <a href="index.php?route=parcelles">Parcelles</a>
+            <a href="index.php?route=consommations">Consommations d'eau</a>
+            <a href="views/frontoffice/association.php">Associations</a>
+            <a href="offres.php">Offres</a>
+            <a href="views/frontoffice/don.php">Dons</a>
+            <a href="avis.php">Avis</a>
+            <?php if ($currentUser): ?>
+                <a href="views/frontoffice/logout.php">Déconnexion (<?= htmlspecialchars($currentUser['role'], ENT_QUOTES, 'UTF-8') ?>)</a>
+            <?php else: ?>
+                <a href="views/frontoffice/login.php">Connexion</a>
+                <a href="views/frontoffice/register.php">Inscription</a>
+            <?php endif; ?>
+        </nav>
+    </header>
+    <div class="fo-layout">
+        <aside class="fo-sidebar" aria-label="Menu utilisateur">
+            <p>ESPACE UTILISATEUR</p>
+            <a class="active" href="index.php">Accueil</a>
+            <a href="index.php?route=parcelles">Parcelles</a>
+            <a href="index.php?route=consommations">Consommations d'eau</a>
+            <a href="views/frontoffice/association.php">Associations</a>
+            <a href="views/frontoffice/don.php">Dons</a>
+            <a href="avis.php">Avis</a>
+            <?php if ($currentUser): ?>
+                <?php if (($currentUser['role'] ?? '') === 'administrateur'): ?>
+                    <a href="views/backoffice/dashboard.php">Back-office</a>
+                <?php endif; ?>
+                <a href="views/frontoffice/profil.php">Mon profil</a>
+                <a href="views/frontoffice/logout.php">Déconnexion</a>
+            <?php else: ?>
+                <a href="views/frontoffice/register.php">Inscription</a>
+                <a href="views/frontoffice/login.php">Connexion</a>
+            <?php endif; ?>
+        </aside>
+        <main class="content fo-main">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">Plateforme solidaire</p>
+                    <h1>AgriLoop</h1>
+                    <p class="subtitle">Gestion des parcelles, consommations d'eau, associations, offres et dons agricoles.</p>
+                </div>
+            </div>
+            <section class="grid-layout home-feature-grid">
+                <article class="card form-card">
+                    <div class="card-heading"><span class="card-icon">P</span><div><p class="eyebrow">Agriculture</p><h2>Parcelles</h2></div></div>
+                    <p>Consultez, ajoutez et gérez les parcelles agricoles.</p>
+                    <a class="button" href="index.php?route=parcelles">Voir les parcelles</a>
+                </article>
+                <article class="card form-card">
+                    <div class="card-heading"><span class="card-icon">E</span><div><p class="eyebrow">Hydraulique</p><h2>Consommations d'eau</h2></div></div>
+                    <p>Suivez les consommations et les budgets hydriques mensuels.</p>
+                    <a class="button" href="index.php?route=consommations">Voir les consommations</a>
+                </article>
+                <article class="card form-card">
+                    <div class="card-heading"><span class="card-icon">A</span><div><p class="eyebrow">Partenaires</p><h2>Associations</h2></div></div>
+                    <p>Découvrez les partenaires et suivez les demandes d’association.</p>
+                    <a class="button" href="views/frontoffice/association.php">Découvrir les associations</a>
+                </article>
+                <article class="card form-card">
+                    <div class="card-heading"><span class="card-icon">D</span><div><p class="eyebrow">Solidarité</p><h2>Dons</h2></div></div>
+                    <p>Proposez un don lié à une association et à une offre.</p>
+                    <a class="button" href="views/frontoffice/don.php">Proposer un don</a>
+                </article>
+            </section>
+        </main>
+    </div>
+</div>
+</body>
+</html>
