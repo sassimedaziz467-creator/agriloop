@@ -150,10 +150,40 @@ final class Utilisateur
         return $stmt->fetchAll();
     }
 
+    public function ecoRanking(): array
+    {
+        return $this->pdo->query(
+            'SELECT u.id, u.nom, u.prenom,
+                    SUM(CASE
+                        WHEN d.statut IN ("confirme", "termine") THEN d.quantite
+                        ELSE 0
+                    END) AS eco_points,
+                    SUM(CASE
+                        WHEN d.statut IN ("confirme", "termine") THEN 1
+                        ELSE 0
+                    END) AS dons_confirmes,
+                    SUM(CASE WHEN d.statut = "annule" THEN 1 ELSE 0 END) AS dons_annules,
+                    ROUND(
+                        100 * SUM(CASE
+                            WHEN d.statut IN ("confirme", "termine") THEN 1
+                            ELSE 0
+                        END) / COUNT(*),
+                        1
+                    ) AS reputation
+             FROM utilisateur u
+             INNER JOIN don d ON d.id_user = u.id
+             WHERE u.role = "agriculteur"
+               AND u.actif = 1
+               AND d.statut IN ("confirme", "termine", "annule")
+             GROUP BY u.id, u.nom, u.prenom
+             ORDER BY eco_points DESC, reputation DESC, u.prenom ASC, u.nom ASC, u.id ASC'
+        )->fetchAll();
+    }
+
     public function findById(int $id): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT id, nom, prenom, email, telephone, ville, role, actif, created_at, updated_at
+            'SELECT id, nom, prenom, email, telephone, ville, profile_file_path, role, actif, created_at, updated_at
              FROM utilisateur
              WHERE id = :id'
         );
@@ -176,38 +206,6 @@ final class Utilisateur
         return (bool) $stmt->fetchColumn();
     }
 
-    public function update(int $id, array $data): bool
-    {
-        $sql = 'UPDATE utilisateur
-                SET nom = :nom,
-                    prenom = :prenom,
-                    email = :email,
-                    telephone = :telephone,
-                    ville = :ville,
-                    role = :role';
-        $params = [
-            'id' => $id,
-            'nom' => $data['nom'],
-            'prenom' => $data['prenom'],
-            'email' => strtolower(trim($data['email'])),
-            'telephone' => $data['telephone'],
-            'ville' => $data['ville'],
-            'role' => $data['role'],
-        ];
-
-        if (!empty($data['mot_de_passe'])) {
-            $sql .= ', mot_de_passe = :mot_de_passe,
-                     password_reset_token_hash = NULL,
-                     password_reset_expires_at = NULL,
-                     password_reset_requested_at = NULL';
-            $params['mot_de_passe'] = password_hash((string) $data['mot_de_passe'], PASSWORD_DEFAULT);
-        }
-
-        $sql .= ' WHERE id = :id';
-        $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute($params);
-    }
-
     public function delete(int $id): bool
     {
         $stmt = $this->pdo->prepare('DELETE FROM utilisateur WHERE id = :id');
@@ -217,20 +215,17 @@ final class Utilisateur
     public function countAdministrateurs(): int
     {
         $stmt = $this->pdo->query(
-            "SELECT COUNT(*) FROM utilisateur WHERE role = 'administrateur'"
+            "SELECT COUNT(*) FROM utilisateur WHERE role = 'administrateur' AND actif = 1"
         );
         return (int) $stmt->fetchColumn();
     }
 
-    public function setActive(int $id, bool $active): bool
+    public function deactivate(int $id): bool
     {
         $stmt = $this->pdo->prepare(
-            'UPDATE utilisateur SET actif = :actif WHERE id = :id'
+            'UPDATE utilisateur SET actif = 0 WHERE id = :id'
         );
-        return $stmt->execute([
-            'actif' => $active ? 1 : 0,
-            'id' => $id,
-        ]);
+        return $stmt->execute(['id' => $id]);
     }
 
     public function updateProfile(int $id, array $data): bool
@@ -240,7 +235,8 @@ final class Utilisateur
                     prenom = :prenom,
                     email = :email,
                     telephone = :telephone,
-                    ville = :ville';
+                    ville = :ville,
+                    profile_file_path = :profile_file_path';
         $params = [
             'id' => $id,
             'nom' => $data['nom'],
@@ -248,6 +244,7 @@ final class Utilisateur
             'email' => strtolower(trim($data['email'])),
             'telephone' => $data['telephone'],
             'ville' => $data['ville'],
+            'profile_file_path' => $data['profile_file_path'],
         ];
 
         if (!empty($data['mot_de_passe'])) {

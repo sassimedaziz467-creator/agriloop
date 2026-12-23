@@ -455,16 +455,23 @@ button:hover {
 
 .status.active,
 .status.confirme,
-.status.confirmed {
+.status.confirmed,
+.status.termine {
   color: #36734a;
   background: #e3f2e5;
 }
 
 .status.inactive,
 .status.annule,
-.status.cancelled {
+.status.cancelled,
+.status.expire {
   color: #a3584c;
   background: #f8e6e2;
+}
+
+.status.overdue {
+  color: #986813;
+  background: #fff0c9;
 }
 
 .status.en-attente,

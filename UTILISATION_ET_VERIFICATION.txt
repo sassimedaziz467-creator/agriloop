@@ -150,14 +150,15 @@ database\agriloop.sql
 database\install.php
 - installation automatique en ligne de commande.
 
-THEME FRESHCART
+THEME AGRICULTURE
 
-Le theme FreshCart v1.0.0 est integre depuis :
-views\assets\freshcart-v1.0.0
+Le template AgriCulture fourni est integre depuis :
+views\assets\agriculture-v1.0.0
 
-La surcouche d'adaptation AgriLoop se trouve dans :
+Les styles d'adaptation partages entre le Front Office et le Back Office se trouvent dans :
 views\frontoffice\freshcart-template.css
 
-Elle personalise les couleurs, cartes, formulaires, tableaux, navigation
-et sidebar. Les fichiers PHP, PDO, les formulaires et le CRUD restent
-inchangés.
+Les vues utilisent les styles, images, icones et fichiers Bootstrap locaux
+du template. La surcouche personnalise la navigation, les formulaires,
+tableaux, panneaux, tableaux de bord et affichage mobile. Les fichiers PHP,
+PDO, validations, regles metier et CRUD restent independants du theme.

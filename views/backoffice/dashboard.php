@@ -16,6 +16,7 @@ require_once __DIR__ . '/../../config/Database.php';
 $associationController = new AssociationController(Association::createWithDatabase());
 $donController = new DonController(Don::createWithDatabase());
 
+$donController->expirePending();
 $associations = $associationController->index();
 $dons = $donController->index();
 $stats = (new Don(Database::getConnexion()))->stats();
@@ -55,6 +56,7 @@ function eDashboard(mixed $value): string
             <a class="admin-nav-link" href="associations.php">Associations <span><?= count($associations) ?></span></a>
             <a class="admin-nav-link" href="dons.php">Dons <span><?= (int) ($stats['total'] ?? 0) ?></span></a>
             <p class="nav-title">Compte</p>
+            <a class="admin-nav-link" href="../../index.php">Retour au site</a>
             <a class="admin-nav-link" href="../frontoffice/logout.php">Deconnexion</a>
         </nav>
     </aside>
@@ -78,19 +80,19 @@ function eDashboard(mixed $value): string
             </div>
 
             <div class="stats-grid">
-                <article class="stat-card"><p>Total des associations</p><strong><?= count($associations) ?></strong></article>
-                <article class="stat-card"><p>Associations en attente</p><strong><?= count(array_filter($associations, static fn(array $a): bool => $a['statut'] === 'en_attente')) ?></strong></article>
-                <article class="stat-card"><p>Total des dons</p><strong><?= (int) ($stats['total'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Dons en attente</p><strong><?= (int) ($stats['en_attente'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Total des avis</p><strong><?= (int) ($moderationStats['total_avis'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Total des signalements</p><strong><?= (int) ($moderationStats['total_signalements'] ?? 0) ?></strong></article>
-                <article class="stat-card"><p>Signalements en attente</p><strong><?= (int) ($moderationStats['signalements_en_attente'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><p>Total des associations</p></div><strong><?= count($associations) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--amber"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><p>Associations en attente</p></div><strong><?= count(array_filter($associations, static fn(array $a): bool => $a['statut'] === 'en_attente')) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--blue"><i class="bi bi-box2-heart" aria-hidden="true"></i></span><p>Total des dons</p></div><strong><?= (int) ($stats['total'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--amber"><i class="bi bi-clock-history" aria-hidden="true"></i></span><p>Dons en attente</p></div><strong><?= (int) ($stats['en_attente'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span><p>Total des avis</p></div><strong><?= (int) ($moderationStats['total_avis'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--rose"><i class="bi bi-flag" aria-hidden="true"></i></span><p>Total des signalements</p></div><strong><?= (int) ($moderationStats['total_signalements'] ?? 0) ?></strong></article>
+                <article class="stat-card"><div class="stat-card-head"><span class="stat-icon stat-icon--rose"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span><p>Signalements en attente</p></div><strong><?= (int) ($moderationStats['signalements_en_attente'] ?? 0) ?></strong></article>
             </div>
 
             <section class="grid-layout">
                 <article class="card form-card">
                     <div class="card-heading">
-                        <span class="card-icon">U</span>
+                        <span class="card-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
                         <div><p class="eyebrow">Administration</p><h2>Utilisateurs</h2></div>
                     </div>
                     <p>Créer, consulter, modifier les rôles et supprimer les utilisateurs.</p>
@@ -99,7 +101,7 @@ function eDashboard(mixed $value): string
 
                 <article class="card form-card">
                     <div class="card-heading">
-                        <span class="card-icon">A</span>
+                        <span class="card-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span>
                         <div><p class="eyebrow">Administration</p><h2>Associations</h2></div>
                     </div>
                     <p>Accepter, modifier ou supprimer les demandes d'association des acheteurs.</p>
@@ -108,7 +110,7 @@ function eDashboard(mixed $value): string
 
                 <article class="card form-card">
                     <div class="card-heading">
-                        <span class="card-icon">D</span>
+                        <span class="card-icon"><i class="bi bi-box2-heart" aria-hidden="true"></i></span>
                         <div><p class="eyebrow">Administration</p><h2>Dons</h2></div>
                     </div>
                     <p>Consulter, confirmer, annuler, modifier ou supprimer les dons des agriculteurs.</p>
