@@ -27,11 +27,11 @@ if (empty($_SESSION['csrf_token'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
         $_SESSION['flash'] = ['type' => 'error', 'message' => 'Session invalide. Rechargez la page.'];
-    } elseif ((string) ($_POST['action'] ?? '') === 'cancel') {
-        $result = $associationController->cancelForUser((int) ($_POST['id'] ?? 0), $userId);
+    } elseif ((string) ($_POST['action'] ?? '') === 'delete') {
+        $result = $associationController->deleteForUser((int) ($_POST['id'] ?? 0), $userId);
         $_SESSION['flash'] = $result['success']
-            ? ['type' => 'success', 'message' => 'Votre association a ete annulee.']
-            : ['type' => 'error', 'message' => $result['errors']['association'] ?? 'Annulation impossible.'];
+            ? ['type' => 'success', 'message' => 'Votre association a ete supprimee.']
+            : ['type' => 'error', 'message' => $result['errors']['association'] ?? 'Suppression impossible.'];
     } elseif ((string) ($_POST['action'] ?? '') === 'rate') {
         $result = $donController->rateDonor($userId, $_POST);
         $_SESSION['flash'] = $result['success']
@@ -281,19 +281,19 @@ function eBuyerAssociations(mixed $value): string
                                 <?php endif; ?>
                                 <h2><?= eBuyerAssociations($association['nom']) ?></h2>
                             </div>
-                            <p class="subtitle"><?= eBuyerAssociations($association['ville']) ?> · <?= eBuyerAssociations($association['domaine']) ?> · Enregistree le <?= !empty($association['created_at']) ? date('d/m/Y', strtotime($association['created_at'])) : '—' ?> · Seul un administrateur peut accepter ou supprimer</p>
+                            <p class="subtitle"><?= eBuyerAssociations($association['ville']) ?> · <?= eBuyerAssociations($association['domaine']) ?> · Enregistree le <?= !empty($association['created_at']) ? date('d/m/Y', strtotime($association['created_at'])) : '—' ?> · Suppression impossible si des dons y sont lies</p>
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <span class="status <?= eBuyerAssociations($association['statut']) ?>"><?= eBuyerAssociations(str_replace('_', ' ', $association['statut'])) ?></span>
                             <?php if (in_array($association['statut'], ['en_attente', 'active'], true)): ?>
                                 <a class="button secondary" href="modifier-association-acheteur.php?id=<?= (int) $association['id'] ?>">Modifier</a>
-                                <form method="post" style="display:inline;" onsubmit="return confirm('Annuler cette association ?');">
-                                    <input type="hidden" name="csrf_token" value="<?= eBuyerAssociations($_SESSION['csrf_token']) ?>">
-                                    <input type="hidden" name="action" value="cancel">
-                                    <input type="hidden" name="id" value="<?= (int) $association['id'] ?>">
-                                    <button class="button neutral" type="submit">Annuler</button>
-                                </form>
                             <?php endif; ?>
+                            <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer definitivement cette association ?');">
+                                <input type="hidden" name="csrf_token" value="<?= eBuyerAssociations($_SESSION['csrf_token']) ?>">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="<?= (int) $association['id'] ?>">
+                                <button class="button neutral" type="submit">Supprimer</button>
+                            </form>
                         </div>
                     </div>
                     <?php if ($association['statut'] === 'en_attente'): ?>
@@ -348,7 +348,7 @@ function eBuyerAssociations(mixed $value): string
                     </div>
                     <?php if (in_array($association['statut'], ['en_attente', 'active'], true)): ?>
                         <div style="padding:20px;border-top:1px solid var(--border-color,#e5e7eb);">
-                            <p class="subtitle">Le produit demande et sa quantite se modifient avec les informations de l'association. La validation et la suppression restent reservees a l'administrateur.</p>
+                            <p class="subtitle">Vous pouvez modifier ou supprimer uniquement vos associations. La suppression est bloquee si des dons sont lies.</p>
                         </div>
                     <?php endif; ?>
                 </section>

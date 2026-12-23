@@ -12,17 +12,6 @@ if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'administ
 require_once __DIR__ . '/../../controller/AssociationController.php';
 
 $controller = new AssociationController(Association::createWithDatabase());
-$errors = [];
-$editing = null;
-$old = [
-    'nom' => '',
-    'domaine' => '',
-    'ville' => '',
-    'telephone' => '',
-    'email' => '',
-    'responsable' => '',
-    'statut' => 'active',
-];
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -43,20 +32,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : ['type' => 'error', 'message' => 'Impossible d accepter cette association.'];
         header('Location: associations.php');
         exit;
-    } elseif ($action === 'update') {
-        $result = $controller->update(
-            (int) ($_POST['id'] ?? 0),
-            $_POST,
-            $_FILES['image'] ?? null,
-            isset($_POST['remove_image'])
-        );
-        if ($result['success']) {
-            $_SESSION['flash'] = ['type' => 'success', 'message' => 'Association modifiee.'];
-            header('Location: associations.php');
-            exit;
-        }
-        $errors = $result['errors'];
-        $editing = $controller->find((int) ($_POST['id'] ?? 0));
     } elseif ($action === 'delete') {
         $result = $controller->delete((int) ($_POST['id'] ?? 0));
         $_SESSION['flash'] = $result['success']
@@ -64,23 +39,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : ['type' => 'error', 'message' => ($result['errors']['association'] ?? 'Suppression impossible.')];
         header('Location: associations.php');
         exit;
+    } else {
+        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Action non autorisee.'];
+        header('Location: associations.php');
+        exit;
     }
-}
-
-$editId = (int) ($_GET['edit'] ?? 0);
-if ($editId > 0 && $editing === null) {
-    $editing = $controller->find($editId);
-}
-if ($editing) {
-    $old = [
-        'nom' => (string) $editing['nom'],
-        'domaine' => (string) $editing['domaine'],
-        'ville' => (string) $editing['ville'],
-        'telephone' => (string) $editing['telephone'],
-        'email' => (string) $editing['email'],
-        'responsable' => (string) $editing['responsable'],
-        'statut' => (string) $editing['statut'],
-    ];
 }
 
 $associations = $controller->index();
@@ -131,65 +94,6 @@ function eAdminAssociation(mixed $value): string
                 <div class="alert <?= eAdminAssociation($flash['type']) ?>" role="alert"><?= eAdminAssociation($flash['message']) ?></div>
             <?php endif; ?>
 
-            <?php if ($editing): ?>
-                <article class="card" style="padding:20px;margin-bottom:20px;">
-                    <div class="card-heading"><span class="card-icon">M</span><div><p class="eyebrow">Modification administrateur</p><h2><?= eAdminAssociation($editing['nom']) ?></h2></div></div>
-                    <form class="form-grid" method="post" enctype="multipart/form-data" novalidate>
-                        <input type="hidden" name="csrf_token" value="<?= eAdminAssociation($_SESSION['csrf_token']) ?>">
-                        <input type="hidden" name="action" value="update">
-                        <input type="hidden" name="id" value="<?= (int) $editing['id'] ?>">
-                        <?php foreach (['nom', 'domaine', 'ville', 'telephone', 'email', 'responsable'] as $field): ?>
-                            <div class="field">
-                                <label for="<?= eAdminAssociation($field) ?>"><?= eAdminAssociation(ucfirst($field)) ?></label>
-                                <input id="<?= eAdminAssociation($field) ?>" name="<?= eAdminAssociation($field) ?>" value="<?= eAdminAssociation($old[$field]) ?>" required>
-                            </div>
-                        <?php endforeach; ?>
-                        <?php
-                            $editingImage = (string) ($editing['image_path'] ?? '');
-                            $editingImageValid = ImageStorage::isValidFilename($editingImage);
-                        ?>
-                        <div class="field field-full">
-                            <label for="association-image">Photo de l'association</label>
-                            <?php if ($editingImageValid): ?>
-                                <img class="association-form-photo" src="../../uploads/associations/<?= rawurlencode($editingImage) ?>" alt="Photo actuelle de l'association">
-                                <label class="checkbox-field"><input type="checkbox" name="remove_image" value="1"> Supprimer la photo actuelle</label>
-                            <?php endif; ?>
-                            <input id="association-image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
-                            <small class="subtitle">JPG, PNG ou WEBP · 5 Mo maximum.</small>
-                            <?php if (isset($errors['image'])): ?><small class="field-error"><?= eAdminAssociation($errors['image']) ?></small><?php endif; ?>
-                        </div>
-                        <div class="field">
-                            <label for="produit_demande">Produit recherche</label>
-                            <input id="produit_demande" name="produit_demande" maxlength="100" value="<?= eAdminAssociation($editing['produit_demande'] ?? '') ?>">
-                        </div>
-                        <div class="field">
-                            <label for="quantite_demandee_kg">Besoin (kg)</label>
-                            <input id="quantite_demandee_kg" name="quantite_demandee_kg" type="number" min="0" max="1000000" step="0.1" value="<?= eAdminAssociation($editing['quantite_demandee_kg'] ?? 0) ?>">
-                        </div>
-                        <div class="field">
-                            <label for="capacite_kg">Capacite mensuelle (kg)</label>
-                            <input id="capacite_kg" name="capacite_kg" type="number" min="0" max="1000000" step="0.1" value="<?= eAdminAssociation($editing['capacite_kg'] ?? 0) ?>">
-                        </div>
-                        <div class="field">
-                            <label for="objectif_mensuel_kg">Objectif mensuel (kg)</label>
-                            <input id="objectif_mensuel_kg" name="objectif_mensuel_kg" type="number" min="0" max="1000000" step="0.1" value="<?= eAdminAssociation($editing['objectif_mensuel_kg'] ?? 0) ?>">
-                        </div>
-                        <div class="field">
-                            <label for="statut">Statut</label>
-                            <select id="statut" name="statut">
-                                <option value="en_attente" <?= $old['statut'] === 'en_attente' ? 'selected' : '' ?>>En attente</option>
-                                <option value="active" <?= $old['statut'] === 'active' ? 'selected' : '' ?>>Active</option>
-                                <option value="inactive" <?= $old['statut'] === 'inactive' ? 'selected' : '' ?>>Inactive</option>
-                            </select>
-                        </div>
-                        <div class="form-actions field-full">
-                            <a class="button neutral" href="associations.php">Annuler</a>
-                            <button class="button" type="submit">Modifier</button>
-                        </div>
-                    </form>
-                </article>
-            <?php endif; ?>
-
             <section class="admin-panel">
                 <div class="admin-panel-head">
                     <div><h2>Associations enregistrees</h2><p class="subtitle">Gestion reservée à l'administrateur.</p></div>
@@ -223,7 +127,6 @@ function eAdminAssociation(mixed $value): string
                                             <button class="icon-button" type="submit">Accepter</button>
                                         </form>
                                     <?php endif; ?>
-                                    <a class="icon-button" href="?edit=<?= (int) $association['id'] ?>">Modifier</a>
                                     <form method="post" onsubmit="return confirm('Supprimer cette association ?');">
                                         <input type="hidden" name="csrf_token" value="<?= eAdminAssociation($_SESSION['csrf_token']) ?>">
                                         <input type="hidden" name="action" value="delete">

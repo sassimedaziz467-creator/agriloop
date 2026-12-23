@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS utilisateur (
     mot_de_passe VARCHAR(255) NOT NULL,
     telephone VARCHAR(30) NOT NULL,
     ville VARCHAR(100) NOT NULL,
+    profile_file_path VARCHAR(255) NULL,
     role ENUM('agriculteur', 'acheteur', 'administrateur') NOT NULL,
     actif BOOLEAN NOT NULL DEFAULT TRUE,
     password_reset_token_hash CHAR(64) NULL,

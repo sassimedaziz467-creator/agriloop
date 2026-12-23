@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif ($user['role'] === 'administrateur') {
                     $errors[] = 'Un compte administrateur ne peut pas etre bloque depuis la moderation.';
                 } else {
-                    $result = $utilisateurController->setActive($userId, false, $currentUserId);
+                    $result = $utilisateurController->deactivateByAdmin($userId, $currentUserId);
                     if ($result['success']) {
                         $_SESSION['flash'] = ['type' => 'success', 'message' => 'Compte bloque.'];
                         header('Location: signalements.php');

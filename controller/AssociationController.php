@@ -59,9 +59,32 @@ final class AssociationController
         return $this->association->statistics($filters, $userId);
     }
 
-    public function cancelForUser(int $id, int $userId): array
+    public function deleteForUser(int $id, int $userId): array
     {
-        return ['success' => $this->association->cancelForUser($id, $userId)];
+        $current = $this->association->findForUser($id, $userId);
+        if (!$current) {
+            return ['success' => false, 'errors' => ['association' => 'Cette association ne vous appartient pas ou est introuvable.']];
+        }
+
+        try {
+            $deleted = $this->association->deleteForUser($id, $userId);
+        } catch (PDOException $exception) {
+            if ((string) $exception->getCode() !== '23000'
+                || (int) ($exception->errorInfo[1] ?? 0) !== 1451) {
+                throw $exception;
+            }
+            return [
+                'success' => false,
+                'errors' => ['association' => 'Suppression impossible : des dons sont lies a cette association.'],
+            ];
+        }
+        if ($deleted) {
+            ImageStorage::delete($current['image_path'] ?? null, 'associations');
+        }
+
+        return $deleted
+            ? ['success' => true]
+            : ['success' => false, 'errors' => ['association' => 'Cette association ne peut plus etre supprimee.']];
     }
 
     public function updateForUser(
@@ -159,70 +182,6 @@ final class AssociationController
         }
 
         return ['success' => true, 'id' => $id];
-    }
-
-    public function update(int $id, array $input, ?array $imageUpload = null, bool $removeImage = false): array
-    {
-        $current = $this->association->find($id);
-        if (!$current) {
-            return ['success' => false, 'errors' => ['association' => 'Association introuvable.']];
-        }
-        $data = $this->normalizeData($input, $current);
-        $errors = $this->validate($data, false);
-        $coordinates = LocationCoordinates::parse($data['latitude'], $data['longitude']);
-        $email = $data['email'];
-
-        if ($email !== '' && $this->association->emailExists($email, $id)) {
-            $errors['email'] = 'Cette adresse email est deja utilisee.';
-        }
-        if (!$this->association->canSetCapacity($id, (float) $data['capacite_kg'])) {
-            $errors['capacite_kg'] = 'La capacite ne peut pas etre inferieure aux dons en attente, confirmes ou deja remis ce mois-ci.';
-        }
-
-        if ($errors) {
-            return ['success' => false, 'errors' => $errors];
-        }
-
-        $newImage = $this->saveAssociationImage($imageUpload, $errors);
-        if ($errors) {
-            return ['success' => false, 'errors' => $errors];
-        }
-        $removeImage = $removeImage && $newImage === null;
-        $data['image_path'] = $newImage ?? ($removeImage ? null : ($current['image_path'] ?? null));
-
-        try {
-            $updated = $this->association->update($id, [
-                'nom' => $data['nom'],
-                'domaine' => $data['domaine'],
-                'ville' => $data['ville'],
-                'telephone' => $data['telephone'],
-                'email' => $email,
-                'responsable' => $data['responsable'],
-                'image_path' => $data['image_path'],
-                'produit_demande' => $data['produit_demande'],
-                'quantite_demandee_kg' => $data['quantite_demandee_kg'],
-                'capacite_kg' => $data['capacite_kg'],
-                'objectif_mensuel_kg' => $data['objectif_mensuel_kg'],
-                'latitude' => $coordinates['latitude'],
-                'longitude' => $coordinates['longitude'],
-                'statut' => in_array($input['statut'] ?? '', ['en_attente', 'active', 'inactive'], true)
-                    ? $input['statut']
-                    : 'active',
-            ]);
-        } catch (Throwable $exception) {
-            if ($newImage !== null) {
-                ImageStorage::delete($newImage, 'associations');
-            }
-            throw $exception;
-        }
-        if (!$updated && $newImage !== null) {
-            ImageStorage::delete($newImage, 'associations');
-        }
-        if ($updated && ($newImage !== null || $removeImage)) {
-            ImageStorage::delete($current['image_path'] ?? null, 'associations');
-        }
-
-        return ['success' => $updated];
     }
 
     public function updateStatut(int $id, string $statut): array

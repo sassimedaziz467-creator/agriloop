@@ -21,11 +21,6 @@ final class DonController
         return $this->don->stats($filters);
     }
 
-    public function find(int $id): ?array
-    {
-        return $this->don->find($id);
-    }
-
     public function associationsActives(): array
     {
         return $this->don->associationsActives();
@@ -121,13 +116,13 @@ final class DonController
         return $this->don->findForUser($id, $userId);
     }
 
-    public function cancelForUser(int $id, int $userId): array
+    public function deleteForUser(int $id, int $userId): array
     {
-        $success = $this->don->cancelForUser($id, $userId);
+        $success = $this->don->deleteForUser($id, $userId);
 
         return $success
             ? ['success' => true]
-            : ['success' => false, 'errors' => ['don' => 'Seuls vos dons en attente peuvent etre annules.']];
+            : ['success' => false, 'errors' => ['don' => 'Seuls vos dons en attente peuvent etre supprimes.']];
     }
 
     public function produitsDemandesParAssociation(): array
@@ -238,44 +233,6 @@ final class DonController
         ]);
 
         return ['success' => true, 'id' => $id];
-    }
-
-    public function update(int $id, array $input): array
-    {
-        $current = $this->don->find($id);
-        if ($current === null || !in_array($current['statut'], ['en_attente', 'confirme'], true)) {
-            return [
-                'success' => false,
-                'errors' => ['don' => 'Seuls les dons en attente ou confirmes peuvent etre modifies.'],
-            ];
-        }
-
-        $errors = $this->validate($input);
-        if ($errors) {
-            return ['success' => false, 'errors' => $errors];
-        }
-        $coordinates = LocationCoordinates::parse(
-            $input['latitude'] ?? null,
-            $input['longitude'] ?? null
-        );
-
-        $updated = $this->don->update($id, [
-            'produit' => trim((string) ($input['produit'] ?? '')),
-            'quantite' => (float) $input['quantite'],
-            'date_retrait' => $input['date_retrait'],
-            'date_consommation' => (string) ($input['date_consommation'] ?? ''),
-            'remarque' => trim((string) ($input['remarque'] ?? '')),
-            'latitude' => $coordinates['latitude'],
-            'longitude' => $coordinates['longitude'],
-            'id_association' => (int) $input['id_association'],
-        ]);
-
-        return $updated
-            ? ['success' => true]
-            : [
-                'success' => false,
-                'errors' => ['don' => 'Le don a change de statut et ne peut plus etre modifie.'],
-            ];
     }
 
     public function updateStatut(int $id, string $statut): array

@@ -103,7 +103,7 @@ try {
     }
 
     fwrite(STDOUT, "Compte administrateur cree pour {$email}.\n");
-    fwrite(STDOUT, "Connectez-vous sur http://localhost/agriloop-main/views/frontoffice/login.php ; l’espace admin s’ouvrira automatiquement.\n");
+    fwrite(STDOUT, "Connectez-vous sur http://localhost/agriloop/views/frontoffice/login.php ; l’espace admin s’ouvrira automatiquement.\n");
 } catch (Throwable $exception) {
     fwrite(STDERR, 'Erreur : ' . $exception->getMessage() . PHP_EOL);
     exit(1);

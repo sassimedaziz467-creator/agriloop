@@ -102,46 +102,6 @@ final class Association
         return $result ?: null;
     }
 
-    public function update(int $id, array $data): bool
-    {
-        $sql = 'UPDATE association SET
-                    nom = :nom,
-                    domaine = :domaine,
-                    ville = :ville,
-                    telephone = :telephone,
-                    email = :email,
-                    responsable = :responsable,
-                    image_path = :image_path,
-                    produit_demande = :produit_demande,
-                    quantite_demandee_kg = :quantite_demandee_kg,
-                    capacite_kg = :capacite_kg,
-                    objectif_mensuel_kg = :objectif_mensuel_kg,
-                    latitude = :latitude,
-                    longitude = :longitude,
-                    statut = :statut
-                WHERE id = :id';
-
-        $stmt = $this->pdo->prepare($sql);
-
-        return $stmt->execute([
-            'id' => $id,
-            'nom' => $data['nom'],
-            'domaine' => $data['domaine'],
-            'ville' => $data['ville'],
-            'telephone' => $data['telephone'],
-            'email' => $data['email'],
-            'responsable' => $data['responsable'],
-            'image_path' => $data['image_path'] ?? null,
-            'produit_demande' => $data['produit_demande'] ?? '',
-            'quantite_demandee_kg' => $data['quantite_demandee_kg'] ?? 0,
-            'capacite_kg' => $data['capacite_kg'] ?? 0,
-            'objectif_mensuel_kg' => $data['objectif_mensuel_kg'] ?? 0,
-            'latitude' => $data['latitude'] ?? null,
-            'longitude' => $data['longitude'] ?? null,
-            'statut' => $data['statut'],
-        ]);
-    }
-
     public function findForUser(int $id, int $userId): ?array
     {
         $stmt = $this->pdo->prepare(
@@ -255,11 +215,10 @@ final class Association
         return $current !== null && in_array($current['statut'], ['en_attente', 'active'], true);
     }
 
-    public function cancelForUser(int $id, int $userId): bool
+    public function deleteForUser(int $id, int $userId): bool
     {
         $stmt = $this->pdo->prepare(
-            'UPDATE association SET statut = "inactive"
-             WHERE id = :id AND id_user = :user_id AND statut IN ("en_attente", "active")'
+            'DELETE FROM association WHERE id = :id AND id_user = :user_id'
         );
         $stmt->execute(['id' => $id, 'user_id' => $userId]);
 

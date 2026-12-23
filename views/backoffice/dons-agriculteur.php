@@ -25,11 +25,11 @@ if (empty($_SESSION['csrf_token'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf_token'], (string) ($_POST['csrf_token'] ?? ''))) {
         $_SESSION['flash'] = ['type' => 'error', 'message' => 'Session invalide. Rechargez la page.'];
-    } elseif ((string) ($_POST['action'] ?? '') === 'cancel') {
-        $result = $controller->cancelForUser((int) ($_POST['id'] ?? 0), $userId);
+    } elseif ((string) ($_POST['action'] ?? '') === 'delete') {
+        $result = $controller->deleteForUser((int) ($_POST['id'] ?? 0), $userId);
         $_SESSION['flash'] = $result['success']
-            ? ['type' => 'success', 'message' => 'Votre don a ete annule.']
-            : ['type' => 'error', 'message' => $result['errors']['don'] ?? 'Annulation impossible.'];
+            ? ['type' => 'success', 'message' => 'Votre don a ete supprime.']
+            : ['type' => 'error', 'message' => $result['errors']['don'] ?? 'Suppression impossible.'];
     } else {
         $_SESSION['flash'] = ['type' => 'error', 'message' => 'Action non autorisee.'];
     }
@@ -173,7 +173,7 @@ function eFarmerDashboard(mixed $value): string
 
             <section class="admin-panel">
                 <div class="admin-panel-head">
-                    <div><h2>Mon historique</h2><p class="subtitle">Vous pouvez modifier ou annuler vos dons en attente. Seul un administrateur peut confirmer ou supprimer un don.</p></div>
+                    <div><h2>Mon historique</h2><p class="subtitle">Vous pouvez modifier ou supprimer vos dons tant qu'ils sont en attente. Un don confirme par l'administrateur n'est plus modifiable.</p></div>
                     <?php $exportQuery = http_build_query(array_filter($filters, static fn (string $value): bool => $value !== '')); ?>
                     <a class="button secondary" href="../frontoffice/export-mes-dons.php<?= $exportQuery !== '' ? '?' . eFarmerDashboard($exportQuery) : '' ?>">Exporter mon PDF</a>
                 </div>
@@ -195,11 +195,11 @@ function eFarmerDashboard(mixed $value): string
                                 <td>
                                     <?php if ($donation['statut'] === 'en_attente'): ?>
                                         <a class="button secondary" href="modifier-don-agriculteur.php?id=<?= (int) $donation['id'] ?>">Modifier</a>
-                                        <form method="post" style="display:inline;" onsubmit="return confirm('Annuler ce don ?');">
+                                        <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer definitivement ce don ?');">
                                             <input type="hidden" name="csrf_token" value="<?= eFarmerDashboard($_SESSION['csrf_token']) ?>">
-                                            <input type="hidden" name="action" value="cancel">
+                                            <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="id" value="<?= (int) $donation['id'] ?>">
-                                            <button class="button neutral" type="submit">Annuler</button>
+                                            <button class="button neutral" type="submit">Supprimer</button>
                                         </form>
                                     <?php else: ?>
                                         <span class="subtitle">Aucune action disponible</span>

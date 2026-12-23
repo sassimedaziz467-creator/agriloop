@@ -15,8 +15,6 @@ require_once __DIR__ . '/../../model/Association.php';
 $controller = new DonController(Don::createWithDatabase());
 $controller->expirePending();
 $associationModel = Association::createWithDatabase();
-$errors = [];
-$editing = null;
 $statusLabels = [
     'en_attente' => 'En attente',
     'confirme' => 'Confirme',
@@ -46,17 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['flash'] = $result['success']
                 ? ['type' => 'success', 'message' => 'Don supprime.']
                 : ['type' => 'error', 'message' => 'Suppression impossible.'];
-        } elseif ($action === 'update') {
-            $result = $controller->update($id, $_POST);
-            if ($result['success']) {
-                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Don modifie.'];
-            } else {
-                $errors = $result['errors'] ?? [];
-                $_SESSION['flash'] = [
-                    'type' => 'error',
-                    'message' => (string) ($errors['don'] ?? (reset($errors) ?: 'Modification impossible.')),
-                ];
-            }
+        } else {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Action non autorisee.'];
         }
     }
 
@@ -71,10 +60,6 @@ $dons = $controller->index($filtre);
 $stats = (new Don(Database::getConnexion()))->stats();
 $associations = $associationModel->all();
 $associationsActives = $controller->associationsActives();
-$editId = (int) ($_GET['edit'] ?? 0);
-if ($editing === null && $editId > 0) {
-    $editing = $controller->find($editId);
-}
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 
@@ -119,49 +104,6 @@ function eBack(mixed $value): string
         <section class="admin-content">
             <?php if ($flash): ?>
                 <div class="alert <?= eBack($flash['type']) ?>" role="alert"><?= eBack($flash['message']) ?></div>
-            <?php endif; ?>
-
-            <?php if ($editing): ?>
-                <article class="card" style="padding:20px;margin-bottom:20px;">
-                    <div class="card-heading"><span class="card-icon">M</span><div><p class="eyebrow">Modification administrateur</p><h2>Modifier le don #<?= (int) $editing['id'] ?></h2><p class="subtitle">Statut actuel : <?= eBack($statusLabels[$editing['statut']] ?? $editing['statut']) ?>. Le statut se met a jour avec les actions du suivi.</p></div></div>
-                    <form class="form-grid" method="post" novalidate>
-                        <input type="hidden" name="csrf_token" value="<?= eBack($_SESSION['csrf_token']) ?>">
-                        <input type="hidden" name="action" value="update">
-                        <input type="hidden" name="id" value="<?= (int) $editing['id'] ?>">
-                        <div class="field">
-                            <label for="id_association">Association</label>
-                            <select id="id_association" name="id_association" required>
-                                <?php foreach ($associationsActives as $association): ?>
-                                    <option value="<?= (int) $association['id'] ?>" <?= (int) $editing['id_association'] === (int) $association['id'] ? 'selected' : '' ?>><?= eBack($association['nom']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="quantite">Quantite (kg)</label>
-                            <input id="quantite" name="quantite" type="number" min="0.1" max="1000000" step="0.1" value="<?= eBack($editing['quantite']) ?>" required>
-                        </div>
-                        <div class="field">
-                            <label for="produit">Produit</label>
-                            <input id="produit" name="produit" maxlength="100" minlength="2" value="<?= eBack($editing['produit'] ?? '') ?>" required>
-                        </div>
-                        <div class="field">
-                            <label for="date_retrait">Date de retrait</label>
-                            <input id="date_retrait" name="date_retrait" type="date" min="<?= eBack(date('Y-m-d')) ?>" value="<?= eBack($editing['date_retrait']) ?>" required>
-                        </div>
-                        <div class="field">
-                            <label for="date_consommation">Date limite de consommation</label>
-                            <input id="date_consommation" name="date_consommation" type="date" min="<?= eBack($editing['date_retrait']) ?>" value="<?= eBack($editing['date_consommation'] ?? '') ?>" required>
-                        </div>
-                        <div class="field field-full">
-                            <label for="remarque">Remarque</label>
-                            <textarea id="remarque" name="remarque" maxlength="1000"><?= eBack($editing['remarque'] ?? '') ?></textarea>
-                        </div>
-                        <div class="form-actions field-full">
-                            <a class="button neutral" href="dons.php">Annuler</a>
-                            <button class="button" type="submit">Modifier</button>
-                        </div>
-                    </form>
-                </article>
             <?php endif; ?>
 
             <div class="page-heading">
@@ -211,9 +153,6 @@ function eBack(mixed $value): string
                                 <td><?= date('d/m/Y', strtotime($don['date_retrait'])) ?></td>
                                 <td><span class="status <?= eBack($don['statut']) ?><?= $retraitEnRetard ? ' overdue' : '' ?>"><?= eBack($retraitEnRetard ? 'Retrait en retard' : ($statusLabels[$don['statut']] ?? $don['statut'])) ?></span></td>
                                 <td class="admin-actions">
-                                    <?php if (in_array($don['statut'], ['en_attente', 'confirme'], true)): ?>
-                                        <a class="icon-button" href="?edit=<?= (int) $don['id'] ?>">Modifier</a>
-                                    <?php endif; ?>
                                     <?php if ($don['statut'] === 'en_attente'): ?>
                                         <form method="post"><input type="hidden" name="csrf_token" value="<?= eBack($_SESSION['csrf_token']) ?>"><input type="hidden" name="id" value="<?= (int) $don['id'] ?>"><input type="hidden" name="action" value="confirme"><button class="icon-button" type="submit">Confirmer</button></form>
                                     <?php endif; ?>

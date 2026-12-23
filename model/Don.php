@@ -380,10 +380,10 @@ final class Don
         return $current !== null && $current['statut'] === 'en_attente';
     }
 
-    public function cancelForUser(int $id, int $userId): bool
+    public function deleteForUser(int $id, int $userId): bool
     {
         $stmt = $this->pdo->prepare(
-            'UPDATE don SET statut = "annule"
+            'DELETE FROM don
              WHERE id = :id AND id_user = :user_id AND statut = "en_attente"'
         );
         $stmt->execute(['id' => $id, 'user_id' => $userId]);
@@ -434,47 +434,6 @@ final class Don
         $remainingCapacity = (float) $association['capacite_kg'] - (float) $association['reserved_capacity_kg'];
 
         return $quantity <= $remainingNeed && $quantity <= $remainingCapacity;
-    }
-
-    public function update(int $id, array $data): bool
-    {
-        $current = $this->find($id);
-        if (!$current) {
-            return false;
-        }
-        $sql = 'UPDATE don SET
-                    produit = :produit,
-                    quantite = :quantite,
-                    date_retrait = :date_retrait,
-                    date_consommation = :date_consommation,
-                    remarque = :remarque,
-                    latitude = :latitude,
-                    longitude = :longitude,
-                    id_association = :id_association
-                WHERE id = :id AND statut IN ("en_attente", "confirme")';
-        $stmt = $this->pdo->prepare($sql);
-        $executed = $stmt->execute([
-            'id' => $id,
-            'produit' => $data['produit'] ?? $current['produit'],
-            'quantite' => $data['quantite'],
-            'date_retrait' => $data['date_retrait'],
-            'date_consommation' => $data['date_consommation'] ?? $current['date_consommation'],
-            'remarque' => $data['remarque'],
-            'latitude' => $data['latitude'] ?? $current['latitude'] ?? null,
-            'longitude' => $data['longitude'] ?? $current['longitude'] ?? null,
-            'id_association' => $data['id_association'],
-        ]);
-
-        if (!$executed || $stmt->rowCount() > 0) {
-            return $executed;
-        }
-
-        $check = $this->pdo->prepare(
-            'SELECT 1 FROM don WHERE id = :id AND statut IN ("en_attente", "confirme")'
-        );
-        $check->execute(['id' => $id]);
-
-        return (bool) $check->fetchColumn();
     }
 
     public function updateStatut(int $id, string $statut): bool
