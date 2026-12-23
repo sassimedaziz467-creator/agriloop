@@ -199,18 +199,19 @@ final class Don
                     u.ville AS donor_ville,
                     COALESCE(ratings.average_rating, 0) AS donor_average_rating,
                     COALESCE(ratings.rating_count, 0) AS donor_rating_count,
-                    my_rating.note AS my_rating
+                    my_rating.rating_note AS my_rating
              FROM don d
              INNER JOIN association a ON a.id = d.id_association
              INNER JOIN utilisateur u ON u.id = d.id_user
              LEFT JOIN (
-                 SELECT donor.id_user, AVG(r.note) AS average_rating, COUNT(*) AS rating_count
-                 FROM don_rating r
-                 INNER JOIN don donor ON donor.id = r.id_don
+                 SELECT donor.id_user, AVG(donor.rating_note) AS average_rating,
+                        COUNT(donor.rating_note) AS rating_count
+                 FROM don donor
+                 WHERE donor.rating_note IS NOT NULL
                  GROUP BY donor.id_user
              ) ratings ON ratings.id_user = d.id_user
-             LEFT JOIN don_rating my_rating
-                ON my_rating.id_don = d.id AND my_rating.id_user = :rating_user_id
+             LEFT JOIN don my_rating
+                ON my_rating.id = d.id AND my_rating.rating_user_id = :rating_user_id
              WHERE a.id_user = :association_owner_id
                AND (d.statut = "termine"
                     OR (a.statut = "active" AND d.statut IN ("en_attente", "confirme")))
@@ -251,9 +252,10 @@ final class Don
                  GROUP BY id_user
              ) completed ON completed.id_user = u.id
              LEFT JOIN (
-                 SELECT donor.id_user, AVG(r.note) AS average_rating, COUNT(*) AS rating_count
-                 FROM don_rating r
-                 INNER JOIN don donor ON donor.id = r.id_don
+                 SELECT donor.id_user, AVG(donor.rating_note) AS average_rating,
+                        COUNT(donor.rating_note) AS rating_count
+                 FROM don donor
+                 WHERE donor.rating_note IS NOT NULL
                  GROUP BY donor.id_user
              ) ratings ON ratings.id_user = u.id
              WHERE u.role = "agriculteur" AND u.actif = 1
@@ -301,9 +303,11 @@ final class Don
         }
 
         $stmt = $this->pdo->prepare(
-            'INSERT INTO don_rating (id_don, id_user, note)
-             VALUES (:donation_id, :buyer_id, :rating)
-             ON DUPLICATE KEY UPDATE note = VALUES(note)'
+            'UPDATE don
+             SET rating_user_id = COALESCE(rating_user_id, :buyer_id),
+                 rating_note = :rating,
+                 rating_created_at = COALESCE(rating_created_at, CURRENT_TIMESTAMP)
+             WHERE id = :donation_id'
         );
 
         return $stmt->execute([

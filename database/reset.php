@@ -73,7 +73,7 @@ try {
     }
 
     echo "Base '{$safeName}' recreee avec succes.\n";
-    echo "Tables : utilisateur, association, don, don_rating, offre, avis, avis_commentaire, avis_reaction, signalement, parcelles, consommations_eau.\n";
+    echo "Tables : utilisateur, association, don (avec evaluation), offre, avis, avis_commentaire, avis_reaction, signalement, parcelles, consommations_eau.\n";
     echo "Aucune ligne dans don ; donnees de reference minimales dans association.\n";
 } catch (Throwable $exception) {
     fwrite(STDERR, 'Erreur: ' . $exception->getMessage() . PHP_EOL);

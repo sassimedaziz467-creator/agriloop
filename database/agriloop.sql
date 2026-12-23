@@ -173,6 +173,9 @@ CREATE TABLE IF NOT EXISTS don (
     date_consommation DATE NULL,
     remarque TEXT NULL,
     statut ENUM('en_attente', 'confirme', 'annule', 'expire', 'termine') NOT NULL DEFAULT 'en_attente',
+    rating_user_id INT UNSIGNED NULL,
+    rating_note TINYINT UNSIGNED NULL,
+    rating_created_at TIMESTAMP NULL DEFAULT NULL,
     latitude DECIMAL(10,7) NULL,
     longitude DECIMAL(10,7) NULL,
     id_association INT UNSIGNED NOT NULL,
@@ -184,22 +187,11 @@ CREATE TABLE IF NOT EXISTS don (
         ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_don_user
         FOREIGN KEY (id_user) REFERENCES utilisateur(id)
-        ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS don_rating (
-    id_don INT UNSIGNED NOT NULL PRIMARY KEY,
-    id_user INT UNSIGNED NOT NULL,
-    note TINYINT UNSIGNED NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_don_rating_don
-        FOREIGN KEY (id_don) REFERENCES don(id)
-        ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT fk_don_rating_user
-        FOREIGN KEY (id_user) REFERENCES utilisateur(id)
-        ON UPDATE CASCADE ON DELETE CASCADE,
-    INDEX idx_don_rating_user (id_user),
-    INDEX idx_don_rating_note (note)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    KEY idx_don_rating_user (rating_user_id),
+    CONSTRAINT fk_don_rating_user_inline
+        FOREIGN KEY (rating_user_id) REFERENCES utilisateur(id)
+        ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 INSERT IGNORE INTO association (nom, domaine, ville, telephone, email, responsable)

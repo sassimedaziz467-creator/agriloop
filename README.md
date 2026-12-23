@@ -120,13 +120,18 @@ C:\xampp\php\php.exe database\migrate_dynamic_content.php
 Cette migration cree egalement les tables `association` et `don` si elles
 manquent, ainsi que les tables de commentaires et reactions.
 
-Pour ajouter les positions GPS et les evaluations des donateurs sans effacer
-les donnees, executez egalement :
+Pour ajouter les positions GPS et integrer les anciennes evaluations des
+donateurs dans les lignes correspondantes de `don` sans perdre les notes,
+executez egalement :
 
 ```powershell
 cd C:\xampp\htdocs\agriloop
 C:\xampp\php\php.exe database\migrate_donor_map_and_ratings.php
 ```
+
+La migration copie les evaluations de l'ancienne table `don_rating` vers les
+colonnes d'evaluation de `don`, verifie la copie puis supprime cette ancienne
+table. Faites une sauvegarde de la base avant l'execution.
 
 Pour activer les photos d'associations sur une base existante, appliquez cette
 migration non destructive :
