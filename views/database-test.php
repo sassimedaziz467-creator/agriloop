@@ -36,6 +36,7 @@ try {
     <title>Test de connexion AgriLoop</title>
     <link rel="stylesheet" href="frontoffice/styles.css">
     <link rel="stylesheet" href="frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="frontoffice/agriloop-template.css">
 </head>
 <body>
 <div class="page">

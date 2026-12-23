@@ -1,0 +1,9 @@
+AGRILOOP - BASE COMMUNE POUR LA BRANCHE main
+
+Cette archive est construite depuis le nouveau ZIP fourni.
+Elle contient le socle commun et les modifications partagees.
+Les fichiers propres au module Avis / Signalement sont separes dans
+l'archive agriloop-firas-avis-signalement-separe.zip.
+
+Publier le contenu de cette archive sur main.
+Ne pas remplacer ensuite main par l'archive Firas.

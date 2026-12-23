@@ -22,6 +22,20 @@ CREATE TABLE IF NOT EXISTS utilisateur (
     UNIQUE KEY uq_utilisateur_reset_token_hash (password_reset_token_hash)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS utilisateur_blocage (
+    idUtilisateur INT UNSIGNED NOT NULL,
+    idUtilisateurBloque INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (idUtilisateur, idUtilisateurBloque),
+    KEY idx_utilisateur_blocage_bloque (idUtilisateurBloque),
+    CONSTRAINT fk_utilisateur_blocage_utilisateur
+        FOREIGN KEY (idUtilisateur) REFERENCES utilisateur(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_utilisateur_blocage_bloque
+        FOREIGN KEY (idUtilisateurBloque) REFERENCES utilisateur(id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS offre (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nom VARCHAR(100) NOT NULL UNIQUE,
@@ -75,6 +89,20 @@ CREATE TABLE IF NOT EXISTS avis (
     CONSTRAINT fk_avis_user
         FOREIGN KEY (idAuteur) REFERENCES utilisateur(id)
         ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS avis_enregistre (
+    idUtilisateur INT UNSIGNED NOT NULL,
+    idAvis INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (idUtilisateur, idAvis),
+    KEY idx_avis_enregistre_avis (idAvis),
+    CONSTRAINT fk_avis_enregistre_utilisateur
+        FOREIGN KEY (idUtilisateur) REFERENCES utilisateur(id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_avis_enregistre_avis
+        FOREIGN KEY (idAvis) REFERENCES avis(id)
+        ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS avis_commentaire (

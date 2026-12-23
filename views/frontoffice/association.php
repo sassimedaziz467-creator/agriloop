@@ -72,9 +72,9 @@ function eAssociation(mixed $value): string
         <a class="brand" href="../../index.php"><span class="brand-mark"></span>AgriLoop</a>
         <nav class="main-nav" aria-label="Navigation utilisateur">
             <a href="../../index.php">Accueil</a>
-            <a href="#offres">Offres</a>
+            <a href="../../offres.php">Offres</a>
+            <a href="association.php" aria-current="page">Associations</a>
             <a href="don.php">Dons</a>
-            <a href="#parcelles">Parcelles</a>
             <a href="../../avis.php">Avis</a>
             <?php if ($currentUser): ?>
                 <a href="logout.php">Deconnexion (<?= eAssociation($currentUser['role']) ?>)</a>

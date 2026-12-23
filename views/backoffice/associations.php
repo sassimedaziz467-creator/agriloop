@@ -95,6 +95,7 @@ function eAdminAssociation(mixed $value): string
     <title>Gestion des associations | AgriLoop</title>
     <link rel="stylesheet" href="../frontoffice/styles.css">
     <link rel="stylesheet" href="../frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="../frontoffice/agriloop-template.css">
 </head>
 <body>
 <div class="admin-layout">

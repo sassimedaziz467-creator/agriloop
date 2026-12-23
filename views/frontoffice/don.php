@@ -71,9 +71,9 @@ function eDon(mixed $value): string
         <a class="brand" href="../../index.php"><span class="brand-mark"></span>AgriLoop</a>
         <nav class="main-nav" aria-label="Navigation utilisateur">
             <a href="../../index.php">Accueil</a>
-            <a href="#offres">Offres</a>
+            <a href="../../offres.php">Offres</a>
+            <a href="association.php">Associations</a>
             <a href="don.php" aria-current="page">Dons</a>
-            <a href="#parcelles">Parcelles</a>
             <a href="../../avis.php">Avis</a>
             <?php if ($currentUser): ?>
                 <a href="logout.php">Deconnexion (<?= eDon($currentUser['role']) ?>)</a>

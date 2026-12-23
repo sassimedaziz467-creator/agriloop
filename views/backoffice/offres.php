@@ -115,6 +115,7 @@ function eOffer(mixed $value): string
     <title>Gestion des offres | AgriLoop</title>
     <link rel="stylesheet" href="../frontoffice/styles.css">
     <link rel="stylesheet" href="../frontoffice/freshcart-template.css">
+    <link rel="stylesheet" href="../frontoffice/agriloop-template.css">
 </head>
 <body>
 <div class="admin-layout">
